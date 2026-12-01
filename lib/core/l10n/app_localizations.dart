@@ -1214,12 +1214,6 @@ abstract class AppLocalizations {
   /// **'Lendo extrato...'**
   String get statementImportParsing;
 
-  /// No description provided for @statementImportSectionNew.
-  ///
-  /// In pt, this message translates to:
-  /// **'Novas ({count})'**
-  String statementImportSectionNew(int count);
-
   /// No description provided for @statementImportSectionDuplicate.
   ///
   /// In pt, this message translates to:
@@ -1241,9 +1235,10 @@ abstract class AppLocalizations {
   /// No description provided for @statementImportSuccessMessage.
   ///
   /// In pt, this message translates to:
-  /// **'{imported} transações importadas, {duplicates} duplicatas ignoradas, {excluded} ignoradas.'**
+  /// **'{imported} transações importadas, {matched} vinculadas a contas agendadas, {duplicates} duplicatas ignoradas, {excluded} ignoradas.'**
   String statementImportSuccessMessage(
     int imported,
+    int matched,
     int duplicates,
     int excluded,
   );
@@ -1800,6 +1795,84 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Não foi possível apagar seus dados. Tente novamente.'**
   String get profileDeleteAllDataError;
+
+  /// No description provided for @statementImportSectionUncategorized.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem categoria ({count})'**
+  String statementImportSectionUncategorized(int count);
+
+  /// No description provided for @statementImportSectionCategorized.
+  ///
+  /// In pt, this message translates to:
+  /// **'Categorizadas ({count})'**
+  String statementImportSectionCategorized(int count);
+
+  /// No description provided for @statementImportMatchPays.
+  ///
+  /// In pt, this message translates to:
+  /// **'Paga {description} · {date}'**
+  String statementImportMatchPays(String description, String date);
+
+  /// No description provided for @statementImportMatchNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não vinculada a uma conta agendada'**
+  String get statementImportMatchNone;
+
+  /// No description provided for @statementImportMatchSheetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Qual conta agendada isto paga?'**
+  String get statementImportMatchSheetTitle;
+
+  /// No description provided for @statementImportMatchNotThis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não é esta'**
+  String get statementImportMatchNotThis;
+
+  /// No description provided for @statementImportNewAccount.
+  ///
+  /// In pt, this message translates to:
+  /// **'+ Nova conta'**
+  String get statementImportNewAccount;
+
+  /// No description provided for @profileImportReminder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lembrete semanal de importação (domingos, 19h)'**
+  String get profileImportReminder;
+
+  /// No description provided for @profileImportReminderDesc.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um lembrete para importar seu extrato mais recente'**
+  String get profileImportReminderDesc;
+
+  /// No description provided for @importReminderTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Hora de importar seu extrato do Nubank'**
+  String get importReminderTitle;
+
+  /// No description provided for @importReminderBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Leva só alguns minutos.'**
+  String get importReminderBody;
+
+  /// No description provided for @importReminderChannelName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lembrete semanal de importação'**
+  String get importReminderChannelName;
+
+  /// No description provided for @importReminderChannelDescription.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lembra você, todo domingo à noite, de importar seu extrato'**
+  String get importReminderChannelDescription;
 }
 
 class _AppLocalizationsDelegate

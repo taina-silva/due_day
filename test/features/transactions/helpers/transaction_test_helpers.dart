@@ -155,3 +155,23 @@ final tUserEntity = UserEntity(
   name: 'DueDay User',
   createdAt: tDateTime,
 );
+
+/// An unpaid, non-recurring expense due on [due] (a scheduled bill).
+TransactionEntity tScheduled(
+  String id,
+  DateTime due,
+  double amount, {
+  String? category,
+}) => TransactionEntity(
+  id: id,
+  userId: 'user-1',
+  type: TransactionType.expense,
+  amount: amount,
+  category: category,
+  accountFrom: 'acc-1',
+  dueDate: due,
+  paid: false,
+  isRecurring: false,
+  notes: 'Electricity',
+  createdAt: DateTime(2026, 8, 1),
+);

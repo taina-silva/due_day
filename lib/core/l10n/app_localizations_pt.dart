@@ -611,11 +611,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get statementImportParsing => 'Lendo extrato...';
 
   @override
-  String statementImportSectionNew(int count) {
-    return 'Novas ($count)';
-  }
-
-  @override
   String statementImportSectionDuplicate(int count) {
     return 'Já importadas ($count)';
   }
@@ -631,10 +626,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String statementImportSuccessMessage(
     int imported,
+    int matched,
     int duplicates,
     int excluded,
   ) {
-    return '$imported transações importadas, $duplicates duplicatas ignoradas, $excluded ignoradas.';
+    return '$imported transações importadas, $matched vinculadas a contas agendadas, $duplicates duplicatas ignoradas, $excluded ignoradas.';
   }
 
   @override
@@ -945,4 +941,52 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get profileDeleteAllDataError =>
       'Não foi possível apagar seus dados. Tente novamente.';
+
+  @override
+  String statementImportSectionUncategorized(int count) {
+    return 'Sem categoria ($count)';
+  }
+
+  @override
+  String statementImportSectionCategorized(int count) {
+    return 'Categorizadas ($count)';
+  }
+
+  @override
+  String statementImportMatchPays(String description, String date) {
+    return 'Paga $description · $date';
+  }
+
+  @override
+  String get statementImportMatchNone => 'Não vinculada a uma conta agendada';
+
+  @override
+  String get statementImportMatchSheetTitle => 'Qual conta agendada isto paga?';
+
+  @override
+  String get statementImportMatchNotThis => 'Não é esta';
+
+  @override
+  String get statementImportNewAccount => '+ Nova conta';
+
+  @override
+  String get profileImportReminder =>
+      'Lembrete semanal de importação (domingos, 19h)';
+
+  @override
+  String get profileImportReminderDesc =>
+      'Um lembrete para importar seu extrato mais recente';
+
+  @override
+  String get importReminderTitle => 'Hora de importar seu extrato do Nubank';
+
+  @override
+  String get importReminderBody => 'Leva só alguns minutos.';
+
+  @override
+  String get importReminderChannelName => 'Lembrete semanal de importação';
+
+  @override
+  String get importReminderChannelDescription =>
+      'Lembra você, todo domingo à noite, de importar seu extrato';
 }

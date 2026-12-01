@@ -247,14 +247,6 @@
     "statementImportIntroBody": "Selecione um arquivo OFX ou CSV exportado do seu banco para importar as transações.",
     "statementImportSelectFile": "Selecionar Arquivo",
     "statementImportParsing": "Lendo extrato...",
-    "statementImportSectionNew": "Novas ({count})",
-    "@statementImportSectionNew": {
-        "placeholders": {
-            "count": {
-                "type": "int"
-            }
-        }
-    },
     "statementImportSectionDuplicate": "Já importadas ({count})",
     "@statementImportSectionDuplicate": {
         "placeholders": {
@@ -272,10 +264,13 @@
             }
         }
     },
-    "statementImportSuccessMessage": "{imported} transações importadas, {duplicates} duplicatas ignoradas, {excluded} ignoradas.",
+    "statementImportSuccessMessage": "{imported} transações importadas, {matched} vinculadas a contas agendadas, {duplicates} duplicatas ignoradas, {excluded} ignoradas.",
     "@statementImportSuccessMessage": {
         "placeholders": {
             "imported": {
+                "type": "int"
+            },
+            "matched": {
                 "type": "int"
             },
             "duplicates": {
@@ -426,5 +421,42 @@
     "profileDeleteAllDataTitle": "Apagar todos os seus dados?",
     "profileDeleteAllDataConfirm": "Todas as suas contas, categorias e transações serão apagadas. Seu login e suas preferências continuam. Isso não pode ser desfeito.",
     "profileDeleteAllDataSuccess": "Seus dados foram apagados.",
-    "profileDeleteAllDataError": "Não foi possível apagar seus dados. Tente novamente."
+    "profileDeleteAllDataError": "Não foi possível apagar seus dados. Tente novamente.",
+    "statementImportSectionUncategorized": "Sem categoria ({count})",
+    "@statementImportSectionUncategorized": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "statementImportSectionCategorized": "Categorizadas ({count})",
+    "@statementImportSectionCategorized": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "statementImportMatchPays": "Paga {description} · {date}",
+    "@statementImportMatchPays": {
+        "placeholders": {
+            "description": {
+                "type": "String"
+            },
+            "date": {
+                "type": "String"
+            }
+        }
+    },
+    "statementImportMatchNone": "Não vinculada a uma conta agendada",
+    "statementImportMatchSheetTitle": "Qual conta agendada isto paga?",
+    "statementImportMatchNotThis": "Não é esta",
+    "statementImportNewAccount": "+ Nova conta",
+    "profileImportReminder": "Lembrete semanal de importação (domingos, 19h)",
+    "profileImportReminderDesc": "Um lembrete para importar seu extrato mais recente",
+    "importReminderTitle": "Hora de importar seu extrato do Nubank",
+    "importReminderBody": "Leva só alguns minutos.",
+    "importReminderChannelName": "Lembrete semanal de importação",
+    "importReminderChannelDescription": "Lembra você, todo domingo à noite, de importar seu extrato"
 }

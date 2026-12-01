@@ -17,6 +17,10 @@ service cloud.firestore {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
 
+      match /categoryRules/{ruleId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
       match /notifications/{notificationId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }

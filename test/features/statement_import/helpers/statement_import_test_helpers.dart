@@ -2,6 +2,8 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:due_day/core/services/statement_file_picker_service.dart';
 import 'package:due_day/features/accounts/domain/entities/account_category.dart';
 import 'package:due_day/features/accounts/domain/entities/account_entity.dart';
+import 'package:due_day/features/categories/domain/repositories/category_rule_repository.dart';
+import 'package:due_day/features/statement_import/data/datasources/statement_import_remote_data_source.dart';
 import 'package:due_day/features/statement_import/domain/entities/parsed_statement_transaction.dart';
 import 'package:due_day/features/statement_import/domain/entities/statement_format.dart';
 import 'package:due_day/features/statement_import/domain/entities/statement_source.dart';
@@ -17,6 +19,12 @@ import 'package:mocktail/mocktail.dart';
 
 class MockStatementImportRepository extends Mock
     implements StatementImportRepository {}
+
+class MockStatementImportRemoteDataSource extends Mock
+    implements StatementImportRemoteDataSource {}
+
+class MockCategoryRuleRepository extends Mock
+    implements CategoryRuleRepository {}
 
 class MockStatementFilePickerService extends Mock
     implements StatementFilePickerService {}

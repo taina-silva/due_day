@@ -3,6 +3,7 @@ import 'package:due_day/features/auth/domain/usecases/auth_usecases.dart';
 import 'package:due_day/features/statement_import/data/datasources/card_bill_csv_statement_parser.dart';
 import 'package:due_day/features/statement_import/data/datasources/csv_statement_parser.dart';
 import 'package:due_day/features/statement_import/data/datasources/ofx_statement_parser.dart';
+import 'package:due_day/features/statement_import/data/datasources/statement_import_remote_data_source.dart';
 import 'package:due_day/features/statement_import/data/repositories/statement_import_repository_impl.dart';
 import 'package:due_day/features/statement_import/domain/repositories/statement_import_repository.dart';
 import 'package:due_day/features/statement_import/domain/usecases/build_review_list.dart';
@@ -29,7 +30,14 @@ void initStatementImport() {
   // Use cases
   sl.registerLazySingleton(() => PickStatementFile(sl()));
   sl.registerLazySingleton(() => ParseStatement(sl()));
-  sl.registerLazySingleton(() => BuildReviewList(sl()));
+  sl.registerLazySingleton(
+    () => BuildReviewList(
+      repository: sl(),
+      categoryRuleRepository: sl(),
+      categoryRepository: sl(),
+      transactionRepository: sl(),
+    ),
+  );
   sl.registerLazySingleton(() => ConfirmImport(sl()));
 
   // Repository
@@ -38,8 +46,17 @@ void initStatementImport() {
       ofxParser: sl(),
       csvParser: sl(),
       cardBillParser: sl(),
+      remoteDataSource: sl(),
       transactionRepository: sl(),
       observability: sl(),
+    ),
+  );
+
+  // Data sources
+  sl.registerLazySingleton<StatementImportRemoteDataSource>(
+    () => StatementImportRemoteDataSourceImpl(
+      firestore: sl(),
+      firebaseAuth: sl(),
     ),
   );
 

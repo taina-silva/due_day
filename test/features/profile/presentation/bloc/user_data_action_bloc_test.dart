@@ -20,7 +20,9 @@ void main() {
   setUp(() {
     deleteAllUserData = MockDeleteAllUserData();
     notificationService = MockNotificationService();
-    when(() => notificationService.cancelAll()).thenAnswer((_) async {});
+    when(
+      () => notificationService.cancelBillReminders(),
+    ).thenAnswer((_) async {});
   });
 
   UserDataActionBloc build() => UserDataActionBloc(
@@ -38,7 +40,8 @@ void main() {
     },
     act: (bloc) => bloc.add(const DeleteAllUserDataRequested()),
     expect: () => const [UserDataActionInProgress(), UserDataActionSuccess()],
-    verify: (_) => verify(() => notificationService.cancelAll()).called(1),
+    verify: (_) =>
+        verify(() => notificationService.cancelBillReminders()).called(1),
   );
 
   blocTest<UserDataActionBloc, UserDataActionState>(
@@ -54,6 +57,6 @@ void main() {
       UserDataActionInProgress(),
       UserDataActionError(DeleteUserDataFailure()),
     ],
-    verify: (_) => verifyNever(() => notificationService.cancelAll()),
+    verify: (_) => verifyNever(() => notificationService.cancelBillReminders()),
   );
 }

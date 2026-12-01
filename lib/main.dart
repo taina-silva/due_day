@@ -4,6 +4,7 @@ import 'package:due_day/core/design_system/theme/app_theme.dart';
 import 'package:due_day/core/injection/injection_container.dart' as di;
 import 'package:due_day/core/l10n/app_localizations.dart';
 import 'package:due_day/core/navigation/app_router.dart';
+import 'package:due_day/core/navigation/pending_import_coordinator.dart';
 import 'package:due_day/core/observability/app_bloc_observer.dart';
 import 'package:due_day/core/observability/observability_service.dart';
 import 'package:due_day/core/observability/sinks/console_observability_sink.dart';
@@ -73,6 +74,9 @@ void main() {
 
       // Initializes Dependency Injection
       await di.init();
+
+      // Statement opened/shared with the app or weekly reminder tapped.
+      await di.sl<PendingImportCoordinator>().start();
 
       runApp(const DueDayApp());
     },

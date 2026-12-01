@@ -81,7 +81,7 @@ The review list shows, in order: **Uncategorized** (selected new items without a
 - **Then** they are saved without category
 
 ### IMP-014: Match candidates
-A new imported **expense** has as candidates every transaction that is an expense, unpaid, not a recurring template (`isRecurring == false`), with due date within ±5 days of the item's date and amount within ±15% of the item's amount. Candidates are sorted by date distance, then amount distance. A scheduled item can be matched by only one item in the same import; the closest item (same sort) gets it. Income items are never matched.
+A new imported **expense** has as candidates every transaction that is an expense, unpaid, not a recurring template (`isRecurring == false`), with due date within ±5 days of the item's date and amount within ±15% of the *scheduled* amount (the item's amount may be up to 15% above or below it). Candidates are sorted by date distance, then amount distance. A scheduled item can be matched by only one item in the same import; the closest item (same sort) gets it. Income items are never matched.
 
 #### Scenario: electricity bill
 - **Given** an unpaid "Electricity" R$ 180 due 2026-09-10
@@ -151,7 +151,7 @@ The success message reports created, matched, already imported, and skipped coun
 ## MODIFIED
 
 ### IMP-010: Import doesn't touch accounts
-Confirming an import writes only transactions (created and matched), category counters, and categorization rules, in one batch. The chosen account is stored on each transaction; no account document changes.
+Confirming an import writes only transactions (created and matched), category counters, and categorization rules, in one batch (split into chunks only under Firestore's write cap, for very large imports). The chosen account is stored on each transaction; no account document changes.
 
 was: "Confirming an import writes only transactions (and category counters)…"
 
@@ -214,6 +214,19 @@ Settings shows "Weekly import reminder (Sundays, 19:00)" with a switch, on by de
 The settings (profile) screen has "Delete all my data". After a confirmation dialog that states it can't be undone, every account, category, transaction, and categorization rule of the user is deleted. Login, profile, and app preferences stay. On the next category load, defaults are created again (CAT-004). All bill reminders are cancelled; the weekly import reminder follows its toggle (SET-002).
 
 was: "…every account, category, and transaction of the user is deleted… All scheduled local reminders are cancelled."
+
+#### Scenario: confirming
+- **Given** a user with accounts, categories, rules, and 300 transactions
+- **When** they tap "Delete all my data" and confirm
+- **Then** their accounts, categories, rules, and transactions are deleted, they stay signed in, and the dashboard shows zero totals
+
+#### Scenario: cancelling
+- **When** they tap "Delete all my data" and cancel
+- **Then** nothing is deleted
+
+#### Scenario: failure
+- **Given** the delete returns an error
+- **Then** an error message is shown, the user stays on the screen, and can retry
 
 #### Scenario: rules are deleted
 - **Given** a user with 50 learned rules

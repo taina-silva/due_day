@@ -18,7 +18,7 @@ await sl<NotificationService>().scheduleTransactionReminder(
 );
 ```
 
-To cancel, use `cancelAll()` and reschedule what's still pending. Specific ids aren't tracked.
+To cancel bill reminders, use `cancelBillReminders()` and reschedule what's still pending. Specific ids aren't tracked. Never cancel everything: the weekly import reminder (fixed id `NotificationService.importReminderId`) must stay. For a recurring reminder with its own on/off preference, follow `ScheduleImportReminder` / `ImportReminderSettings` and [notifications.md](../../docs/notifications.md).
 
 ## Inbox entry (Hive)
 

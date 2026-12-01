@@ -239,14 +239,6 @@
     "statementImportIntroBody": "Select an OFX or CSV file exported from your bank to import its transactions.",
     "statementImportSelectFile": "Select File",
     "statementImportParsing": "Reading statement...",
-    "statementImportSectionNew": "New ({count})",
-    "@statementImportSectionNew": {
-        "placeholders": {
-            "count": {
-                "type": "int"
-            }
-        }
-    },
     "statementImportSectionDuplicate": "Already imported ({count})",
     "@statementImportSectionDuplicate": {
         "placeholders": {
@@ -264,10 +256,13 @@
             }
         }
     },
-    "statementImportSuccessMessage": "{imported} transactions imported, {duplicates} duplicates skipped, {excluded} skipped.",
+    "statementImportSuccessMessage": "{imported} transactions imported, {matched} matched to scheduled bills, {duplicates} duplicates skipped, {excluded} skipped.",
     "@statementImportSuccessMessage": {
         "placeholders": {
             "imported": {
+                "type": "int"
+            },
+            "matched": {
                 "type": "int"
             },
             "duplicates": {
@@ -418,5 +413,42 @@
     "profileDeleteAllDataTitle": "Delete all your data?",
     "profileDeleteAllDataConfirm": "All your accounts, categories, and transactions will be deleted. Your login and preferences stay. This can't be undone.",
     "profileDeleteAllDataSuccess": "Your data was deleted.",
-    "profileDeleteAllDataError": "Couldn't delete your data. Please try again."
+    "profileDeleteAllDataError": "Couldn't delete your data. Please try again.",
+    "statementImportSectionUncategorized": "Uncategorized ({count})",
+    "@statementImportSectionUncategorized": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "statementImportSectionCategorized": "Categorized ({count})",
+    "@statementImportSectionCategorized": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "statementImportMatchPays": "Pays {description} · {date}",
+    "@statementImportMatchPays": {
+        "placeholders": {
+            "description": {
+                "type": "String"
+            },
+            "date": {
+                "type": "String"
+            }
+        }
+    },
+    "statementImportMatchNone": "Not linked to a scheduled bill",
+    "statementImportMatchSheetTitle": "Which scheduled bill does this pay?",
+    "statementImportMatchNotThis": "Not this one",
+    "statementImportNewAccount": "+ New account",
+    "profileImportReminder": "Weekly import reminder (Sundays, 19:00)",
+    "profileImportReminderDesc": "A nudge to import your latest statement",
+    "importReminderTitle": "Time to import your Nubank statement",
+    "importReminderBody": "It only takes a few minutes.",
+    "importReminderChannelName": "Weekly import reminder",
+    "importReminderChannelDescription": "Reminds you every Sunday evening to import your statement"
 }

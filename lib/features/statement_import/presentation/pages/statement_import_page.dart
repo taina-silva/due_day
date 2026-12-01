@@ -12,20 +12,28 @@ import 'package:due_day/features/accounts/presentation/bloc/account_load_event.d
 import 'package:due_day/features/categories/domain/entities/category_entity.dart';
 import 'package:due_day/features/categories/presentation/bloc/category_load_bloc.dart';
 import 'package:due_day/features/categories/presentation/bloc/category_load_event.dart';
+import 'package:due_day/features/categories/presentation/bloc/category_load_state.dart';
 import 'package:due_day/features/statement_import/domain/entities/import_review_item.dart';
 import 'package:due_day/features/statement_import/domain/entities/parsed_statement_transaction.dart';
+import 'package:due_day/features/statement_import/domain/entities/picked_statement_file.dart';
 import 'package:due_day/features/statement_import/presentation/bloc/statement_import_bloc.dart';
 import 'package:due_day/features/statement_import/presentation/bloc/statement_import_event.dart';
 import 'package:due_day/features/statement_import/presentation/bloc/statement_import_state.dart';
 import 'package:due_day/features/statement_import/presentation/utils/statement_import_failure_extension.dart';
+import 'package:due_day/features/statement_import/presentation/widgets/import_match_bottom_sheet.dart';
 import 'package:due_day/features/statement_import/presentation/widgets/import_review_list.dart';
+import 'package:due_day/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:due_day/features/transactions/presentation/widgets/bottom_sheets/account_selection_bottom_sheet.dart';
 import 'package:due_day/features/transactions/presentation/widgets/bottom_sheets/category_selection_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class StatementImportPage extends StatefulWidget {
-  const StatementImportPage({super.key});
+  /// A statement opened or shared with the app: the import starts at
+  /// parsing, skipping the file picker (IMP-017).
+  final PickedStatementFile? initialFile;
+
+  const StatementImportPage({super.key, this.initialFile});
 
   @override
   State<StatementImportPage> createState() => _StatementImportPageState();
@@ -41,6 +49,9 @@ class _StatementImportPageState extends State<StatementImportPage> {
     _bloc = di.sl<StatementImportBloc>();
     context.read<AccountLoadBloc>().add(LoadAccounts());
     context.read<CategoryLoadBloc>().add(const LoadCategories());
+
+    final file = widget.initialFile;
+    if (file != null) _bloc.add(IncomingFileReceived(file));
   }
 
   @override
@@ -65,6 +76,7 @@ class _StatementImportPageState extends State<StatementImportPage> {
               context,
               l10n.statementImportSuccessMessage(
                 state.summary.importedCount,
+                state.summary.matchedCount,
                 state.summary.skippedDuplicateCount,
                 state.summary.skippedByUserCount,
               ),
@@ -108,6 +120,7 @@ class _StatementImportPageState extends State<StatementImportPage> {
           items: state.items,
           onToggleSelected: (index) => _bloc.add(ItemSelectionToggled(index)),
           onTapCategory: (index) => _openCategoryPicker(context, index, state),
+          onTapMatch: (index) => _openMatchPicker(context, index, state),
         );
       case StatementImportInitial():
       case StatementImportPicking():
@@ -213,6 +226,7 @@ class _StatementImportPageState extends State<StatementImportPage> {
         preferredType: parsed.isEmpty
             ? null
             : parsed.first.format.matchingAccountType,
+        allowCreate: true,
       ),
     );
 
@@ -246,5 +260,48 @@ class _StatementImportPageState extends State<StatementImportPage> {
     if (result is CategoryEntity) {
       _bloc.add(ItemCategoryAssigned(index, result));
     }
+  }
+
+  /// Lets the user pick another scheduled bill, or "Not this one"
+  /// (IMP-016).
+  Future<void> _openMatchPicker(
+    BuildContext context,
+    int index,
+    StatementImportReviewing state,
+  ) async {
+    final item = state.items[index];
+
+    final selection = await showModalBottomSheet<ImportMatchSelection>(
+      context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      builder: (_) => ImportMatchBottomSheet(
+        candidates: item.matchCandidates,
+        selectedId: item.matchedTransactionId,
+      ),
+    );
+
+    if (!mounted || selection == null) return;
+
+    final candidate = selection.candidate;
+    _bloc.add(
+      ItemMatchChanged(
+        index,
+        candidate?.id,
+        category: candidate == null ? null : _categoryOf(candidate),
+      ),
+    );
+  }
+
+  /// The candidate's category, when it still exists.
+  CategoryEntity? _categoryOf(TransactionEntity candidate) {
+    final categoryState = context.read<CategoryLoadBloc>().state;
+    if (categoryState is! CategoryLoaded || candidate.category == null) {
+      return null;
+    }
+    for (final category in categoryState.categories) {
+      if (category.id == candidate.category) return category;
+    }
+    return null;
   }
 }

@@ -17,6 +17,14 @@ GoRouter, defined in `lib/core/navigation/app_router.dart` (`createAppRouter(aut
 
 A page that needs its own bottom action bar must be a root route — shell routes sit under the floating bottom nav.
 
+## Opening the import from outside the app
+
+Two things open `/transactions/import` without the user navigating there: a statement opened or shared with DueDay (Android `ACTION_VIEW` / `ACTION_SEND`, IMP-017) and a tap on the weekly reminder (SCH-001).
+
+- Android: `MainActivity` reads the file through `contentResolver` and answers the `dueday/incoming_file` channel (`getInitialFile` on cold start, `onNewFile` from `onNewIntent`). `IncomingFileService` decodes it with `decodeStatementBytes` (same UTF-8/Latin-1 rule as the picker).
+- `PendingImportCoordinator` (`lib/core/navigation/`) holds the request. `MainWrapperPage` pushes `/transactions/import` (the file travels in `extra` as a `PickedStatementFile`) only when the shell is mounted (signed in) and the biometric lock is open; it retries after unlock and on resume. Nothing is dropped while the app is locked or the user is signed out.
+- `StatementImportPage(initialFile:)` starts at parsing, so the account picker opens straight away.
+
 ## Usage
 
 ```dart

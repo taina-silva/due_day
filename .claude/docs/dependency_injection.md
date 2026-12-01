@@ -5,14 +5,18 @@ GetIt service locator (`sl`), set up in `lib/core/injection/`.
 ## Init order
 
 1. `main.dart` registers `ObservabilityService` **before** Firebase and `di.init()` (captures bootstrap errors). See [observability.md](observability.md).
-2. `di.init()` (`injection_container.dart`): core services → Hive → `initAuth` → `initProfile` → settings → `initAccounts`, `initCategories`, `initTransactions`, `initStatementImport`, `initNotifications`, `initSchedule`, `initDashboard`.
+2. `di.init()` (`injection_container.dart`): core services → Hive (`notifications_box`, `settings_box`) → incoming file service and `PendingImportCoordinator` → `initAuth` → `initProfile` → `initImportReminder` → `SettingsBloc` → `initAccounts`, `initCategories`, `initTransactions`, `initStatementImport`, `initNotifications`, `initSchedule`, `initDashboard`.
+3. `main.dart` then calls `PendingImportCoordinator.start()` before `runApp`.
+
+`SettingsBloc` is a `registerSingleton` built eagerly, so everything it takes (`initImportReminder`'s use cases and settings) must be registered **before** it.
 
 ## Core services
 
 | Service | Lifetime |
 | :--- | :--- |
 | `ObservabilityService` | `registerSingleton` (in `main.dart`) |
-| `NotificationService`, `SecurityService`, `FlutterSecureStorage`, `LocalAuthentication` | `registerLazySingleton` |
+| `NotificationService`, `SecurityService`, `FlutterSecureStorage`, `LocalAuthentication`, `IncomingFileService`, `PendingImportCoordinator` | `registerLazySingleton` |
+| Hive boxes (`Box<Map>` inbox, `Box<dynamic>` settings) | `registerLazySingleton` |
 | `SettingsBloc` | `registerSingleton` |
 
 ## Lifetimes

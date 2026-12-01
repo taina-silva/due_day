@@ -609,11 +609,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statementImportParsing => 'Reading statement...';
 
   @override
-  String statementImportSectionNew(int count) {
-    return 'New ($count)';
-  }
-
-  @override
   String statementImportSectionDuplicate(int count) {
     return 'Already imported ($count)';
   }
@@ -629,10 +624,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String statementImportSuccessMessage(
     int imported,
+    int matched,
     int duplicates,
     int excluded,
   ) {
-    return '$imported transactions imported, $duplicates duplicates skipped, $excluded skipped.';
+    return '$imported transactions imported, $matched matched to scheduled bills, $duplicates duplicates skipped, $excluded skipped.';
   }
 
   @override
@@ -944,4 +940,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileDeleteAllDataError =>
       'Couldn\'t delete your data. Please try again.';
+
+  @override
+  String statementImportSectionUncategorized(int count) {
+    return 'Uncategorized ($count)';
+  }
+
+  @override
+  String statementImportSectionCategorized(int count) {
+    return 'Categorized ($count)';
+  }
+
+  @override
+  String statementImportMatchPays(String description, String date) {
+    return 'Pays $description · $date';
+  }
+
+  @override
+  String get statementImportMatchNone => 'Not linked to a scheduled bill';
+
+  @override
+  String get statementImportMatchSheetTitle =>
+      'Which scheduled bill does this pay?';
+
+  @override
+  String get statementImportMatchNotThis => 'Not this one';
+
+  @override
+  String get statementImportNewAccount => '+ New account';
+
+  @override
+  String get profileImportReminder => 'Weekly import reminder (Sundays, 19:00)';
+
+  @override
+  String get profileImportReminderDesc =>
+      'A nudge to import your latest statement';
+
+  @override
+  String get importReminderTitle => 'Time to import your Nubank statement';
+
+  @override
+  String get importReminderBody => 'It only takes a few minutes.';
+
+  @override
+  String get importReminderChannelName => 'Weekly import reminder';
+
+  @override
+  String get importReminderChannelDescription =>
+      'Reminds you every Sunday evening to import your statement';
 }

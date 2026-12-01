@@ -1,6 +1,6 @@
 # 0002 — Frictionless import
 
-Status: approved
+Status: done
 
 Depends on: `0001` (system categories, card bill parser, format detection, no balances). Requirement IDs continue from `0001`'s delta.
 

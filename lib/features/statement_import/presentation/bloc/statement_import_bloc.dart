@@ -1,6 +1,6 @@
 import 'package:due_day/features/auth/domain/usecases/auth_usecases.dart';
-import 'package:due_day/features/statement_import/domain/entities/import_review_item.dart';
 import 'package:due_day/features/statement_import/domain/entities/parsed_statement_transaction.dart';
+import 'package:due_day/features/statement_import/domain/entities/picked_statement_file.dart';
 import 'package:due_day/features/statement_import/domain/errors/statement_import_failures.dart';
 import 'package:due_day/features/statement_import/domain/usecases/build_review_list.dart';
 import 'package:due_day/features/statement_import/domain/usecases/confirm_import.dart';
@@ -33,8 +33,10 @@ class StatementImportBloc
     required this.getCurrentUser,
   }) : super(const StatementImportInitial()) {
     on<PickFileRequested>(_onPickFile);
+    on<IncomingFileReceived>(_onIncomingFile);
     on<AccountSelected>(_onAccountSelected);
     on<ItemCategoryAssigned>(_onCategoryAssigned);
+    on<ItemMatchChanged>(_onMatchChanged);
     on<ItemSelectionToggled>(_onSelectionToggled);
     on<ConfirmImportRequested>(_onConfirm);
     on<ImportFlowReset>((event, emit) => emit(const StatementImportInitial()));
@@ -56,16 +58,25 @@ class StatementImportBloc
           return;
         }
 
-        emit(const StatementImportParsing());
+        _parse(picked, emit);
+      },
+    );
+  }
 
-        final parseResult = parseStatement(content: picked.content);
+  /// A file opened or shared with the app (IMP-017).
+  void _onIncomingFile(
+    IncomingFileReceived event,
+    Emitter<StatementImportState> emit,
+  ) => _parse(event.file, emit);
 
-        parseResult.fold((failure) => emit(StatementImportError(failure)), (
-          parsed,
-        ) {
-          _lastParsed = parsed;
-          emit(StatementImportAwaitingAccount(parsed));
-        });
+  void _parse(PickedStatementFile file, Emitter<StatementImportState> emit) {
+    emit(const StatementImportParsing());
+
+    parseStatement(content: file.content).fold(
+      (failure) => emit(StatementImportError(failure)),
+      (parsed) {
+        _lastParsed = parsed;
+        emit(StatementImportAwaitingAccount(parsed));
       },
     );
   }
@@ -99,15 +110,54 @@ class StatementImportBloc
     }
 
     final currentItem = current.items[event.itemIndex];
+    final category = event.category;
     final updated = [...current.items];
-    updated[event.itemIndex] = ImportReviewItem(
-      parsed: currentItem.parsed,
-      status: currentItem.status,
-      selectedForImport: currentItem.selectedForImport,
-      categoryId: event.category?.id,
-      categoryName: event.category?.name,
-    );
+    updated[event.itemIndex] = category == null
+        ? currentItem.copyWith(clearCategory: true)
+        : currentItem.copyWith(
+            categoryId: category.id,
+            categoryName: category.name,
+          );
 
+    emit(StatementImportReviewing(account: current.account, items: updated));
+  }
+
+  void _onMatchChanged(
+    ItemMatchChanged event,
+    Emitter<StatementImportState> emit,
+  ) {
+    final current = state;
+    if (current is! StatementImportReviewing) return;
+    if (event.itemIndex < 0 || event.itemIndex >= current.items.length) {
+      return;
+    }
+
+    final item = current.items[event.itemIndex];
+    final id = event.transactionId;
+    if (id != null && item.matchCandidates.every((c) => c.id != id)) return;
+
+    var updatedItem = id == null
+        ? item.copyWith(clearMatch: true)
+        : item.copyWith(matchedTransactionId: id);
+
+    // The category follows the link (the item pays that bill) unless the
+    // user picked one themselves, i.e. it differs from the previous link's.
+    final previous = item.matchedTransaction;
+    final followsLink =
+        item.categoryId == null ||
+        (previous != null && item.categoryId == previous.category);
+    if (id != null && followsLink) {
+      final category = event.category;
+      updatedItem = category == null
+          ? updatedItem.copyWith(clearCategory: true)
+          : updatedItem.copyWith(
+              categoryId: category.id,
+              categoryName: category.name,
+            );
+    }
+
+    final updated = [...current.items];
+    updated[event.itemIndex] = updatedItem;
     emit(StatementImportReviewing(account: current.account, items: updated));
   }
 

@@ -10,7 +10,8 @@ Recipe: [create-firestore-query](../skills/create-firestore-query/SKILL.md). Kee
 - Compound queries need composite indexes (follow the link in the debug console error).
 - Offline cache is on: writes queue and sync later, reads serve cache. BLoCs must not spin forever while offline.
 - References (`category`, `accountFrom`, `accountTo`) store raw document ids. Deleting an account or category must handle its transactions.
-- The notifications inbox is in Hive, not Firestore.
+- The notifications inbox and the weekly import reminder preference are in Hive, not Firestore.
+- A new subcollection needs its own `match` block in `firestore.rules` (rules on `/users/{userId}` don't cascade). Deploy after adding one.
 
 ## Schema
 
@@ -61,6 +62,22 @@ Fixed document ids: system categories `system_investment` (`kind: investment`) a
 | `importSource` | String? | `ofx`, `csv`, or null (manual) |
 | `createdAt` | Timestamp | When written, **not** when the money moved. Month grouping uses `paidDate ?? dueDate ?? createdAt` |
 
+### `categoryRules/{key}`
+
+Learned categorization rules: a normalized memo → category (CAT-005, CAT-006). No built-in seeds.
+
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `key` | String | `expense:<merchant>` or `income:<merchant>`; letters and single spaces only after the prefix |
+| `categoryId` | String | A category id; a rule pointing to a deleted category is ignored on read |
+| `updatedAt` | Timestamp | |
+
+The document id is the key with `:` and spaces replaced by `_` (`CategoryRuleModel.docIdFor`), so it never holds a `/`. Rules are written only by the import batch and read once per import (`CategoryRuleRepository.getRules`).
+
+## Import batch
+
+`StatementImportRemoteDataSourceImpl.confirmImport` writes, in chunks of at most 450 writes: new transactions (`set`), scheduled transactions paid by a line (`update`, IMP-015), learned rules (`set`), and category counters (`FieldValue.increment`, `merge`). Counters follow category changes: a matched transaction moves one count from its previous category to the new one. It never writes an account document. Matching reads `getUnpaidExpenses` (`type == expense` and `paid == false`: two equality filters, no composite index).
+
 ## Delete all user data
 
-"Delete all my data" deletes every document in `accounts`, `categories`, and `transactions` under `/users/{userId}` (soft-deleted accounts included) in batches of at most 450 writes, one collection at a time. The user document stays. Code: `UserDataRemoteDataSourceImpl`.
+"Delete all my data" deletes every document in `accounts`, `categories`, `transactions`, and `categoryRules` under `/users/{userId}` (soft-deleted accounts included) in batches of at most 450 writes, one collection at a time. The user document stays. Code: `UserDataRemoteDataSourceImpl`.

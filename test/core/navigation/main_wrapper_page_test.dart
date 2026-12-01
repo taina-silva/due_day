@@ -5,6 +5,9 @@ import 'package:due_day/core/injection/injection_container.dart';
 import 'package:due_day/core/l10n/app_localizations.dart';
 import 'package:due_day/core/navigation/biometric_lock_overlay.dart';
 import 'package:due_day/core/navigation/main_wrapper_page.dart';
+import 'package:due_day/core/navigation/pending_import_coordinator.dart';
+import 'package:due_day/core/services/incoming_file_service.dart';
+import 'package:due_day/core/services/notification_service.dart';
 import 'package:due_day/core/services/security_service.dart';
 import 'package:due_day/core/settings/settings_bloc.dart';
 import 'package:due_day/core/settings/settings_event.dart';
@@ -18,6 +21,7 @@ import 'package:due_day/features/categories/presentation/bloc/category_load_stat
 import 'package:due_day/features/notifications/presentation/bloc/notifications_load_bloc.dart';
 import 'package:due_day/features/notifications/presentation/bloc/notifications_load_event.dart';
 import 'package:due_day/features/notifications/presentation/bloc/notifications_load_state.dart';
+import 'package:due_day/features/statement_import/domain/entities/picked_statement_file.dart';
 import 'package:due_day/features/transactions/presentation/bloc/transaction_load_bloc.dart';
 import 'package:due_day/features/transactions/presentation/bloc/transaction_load_event.dart';
 import 'package:due_day/features/transactions/presentation/bloc/transaction_load_state.dart';
@@ -47,6 +51,21 @@ class MockSettingsBloc extends MockBloc<SettingsEvent, SettingsState>
 
 class MockSecurityService extends Mock implements SecurityService {}
 
+class MockNotificationService extends Mock implements NotificationService {}
+
+/// An [IncomingFileService] the test can push files through.
+class FakeIncomingFileService implements IncomingFileService {
+  final StreamController<PickedStatementFile> controller =
+      StreamController<PickedStatementFile>.broadcast();
+  PickedStatementFile? initialFile;
+
+  @override
+  Stream<PickedStatementFile> get files => controller.stream;
+
+  @override
+  Future<PickedStatementFile?> getInitialFile() async => initialFile;
+}
+
 void main() {
   late MockAccountLoadBloc mockAccountBloc;
   late MockCategoryLoadBloc mockCategoryLoadBloc;
@@ -54,6 +73,9 @@ void main() {
   late MockNotificationsLoadBloc mockNotificationsBloc;
   late MockSettingsBloc mockSettingsBloc;
   late MockSecurityService mockSecurityService;
+  late MockNotificationService mockNotificationService;
+  late FakeIncomingFileService incomingFiles;
+  late PendingImportCoordinator coordinator;
 
   setUp(() async {
     mockAccountBloc = MockAccountLoadBloc();
@@ -72,6 +94,20 @@ void main() {
     // deferred clear() runs after registerLazySingleton and wipes it out.
     await sl.reset();
     sl.registerLazySingleton<SecurityService>(() => mockSecurityService);
+
+    mockNotificationService = MockNotificationService();
+    when(
+      () => mockNotificationService.getLaunchPayload(),
+    ).thenAnswer((_) async => null);
+    when(
+      () => mockNotificationService.payloads,
+    ).thenAnswer((_) => const Stream.empty());
+    incomingFiles = FakeIncomingFileService();
+    coordinator = PendingImportCoordinator(
+      notificationService: mockNotificationService,
+      incomingFileService: incomingFiles,
+    );
+    sl.registerSingleton<PendingImportCoordinator>(coordinator);
   });
 
   void setupTestWindow(WidgetTester tester) {
@@ -105,6 +141,12 @@ void main() {
               ],
             ),
           ],
+        ),
+        GoRoute(
+          path: '/transactions/import',
+          builder: (context, state) => Text(
+            'Import page ${(state.extra as PickedStatementFile?)?.fileName}',
+          ),
         ),
       ],
     );
@@ -378,5 +420,81 @@ void main() {
         );
       },
     );
+  });
+
+  group('pending import (IMP-017, SCH-001)', () {
+    const file = PickedStatementFile(fileName: 'nubank.ofx', content: 'x');
+
+    testWidgets('a file that launched the app opens the import with it', (
+      tester,
+    ) async {
+      setupTestWindow(tester);
+      incomingFiles.initialFile = file;
+      await coordinator.start();
+
+      await tester.pumpWidget(buildTestableWidget(biometricsEnabled: false));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Import page nubank.ofx'), findsOneWidget);
+      expect(coordinator.hasPending, isFalse);
+    });
+
+    testWidgets('a file shared while the app runs opens the import', (
+      tester,
+    ) async {
+      setupTestWindow(tester);
+      await coordinator.start();
+      await tester.pumpWidget(buildTestableWidget(biometricsEnabled: false));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Import page'), findsNothing);
+
+      incomingFiles.controller.add(file);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Import page nubank.ofx'), findsOneWidget);
+    });
+
+    testWidgets('a tapped reminder opens the import without a file', (
+      tester,
+    ) async {
+      setupTestWindow(tester);
+      when(
+        () => mockNotificationService.getLaunchPayload(),
+      ).thenAnswer((_) async => NotificationService.importPayload);
+      await coordinator.start();
+
+      await tester.pumpWidget(buildTestableWidget(biometricsEnabled: false));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Import page null'), findsOneWidget);
+    });
+
+    testWidgets('the import waits while the app is locked, then opens', (
+      tester,
+    ) async {
+      setupTestWindow(tester);
+      final unlock = Completer<BiometricAuthResult>();
+      when(
+        () => mockSecurityService.canAuthenticate(),
+      ).thenAnswer((_) async => true);
+      when(
+        () => mockSecurityService.authenticate(),
+      ).thenAnswer((_) => unlock.future);
+      incomingFiles.initialFile = file;
+      await coordinator.start();
+
+      await tester.pumpWidget(buildTestableWidget(biometricsEnabled: true));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(BiometricLockOverlay), findsOneWidget);
+      expect(find.text('Import page nubank.ofx'), findsNothing);
+      expect(coordinator.hasPending, isTrue);
+
+      unlock.complete(BiometricAuthResult.success);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Import page nubank.ofx'), findsOneWidget);
+    });
   });
 }

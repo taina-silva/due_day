@@ -76,16 +76,18 @@ void main() {
   });
 
   group('UserDataRemoteDataSourceImpl.deleteAll', () {
-    test('SET-001: deletes accounts, categories, and 1000 transactions in '
-        'batches of at most 450 writes', () async {
+    test('SET-001: deletes accounts, categories, rules, and 1000 '
+        'transactions in batches of at most 450 writes', () async {
       stubCollection('accounts', 2);
       stubCollection('categories', 15);
       stubCollection('transactions', 1000);
+      stubCollection('categoryRules', 50);
 
       await dataSource.deleteAll();
 
-      // accounts: 1 batch, categories: 1 batch, transactions: 3 batches.
-      expect(batches, hasLength(5));
+      // accounts: 1 batch, categories: 1 batch, transactions: 3 batches,
+      // categoryRules: 1 batch.
+      expect(batches, hasLength(6));
       var totalDeletes = 0;
       for (final batch in batches) {
         final calls = verify(() => batch.delete(any())).callCount;
@@ -93,7 +95,7 @@ void main() {
         totalDeletes += calls;
         verify(() => batch.commit()).called(1);
       }
-      expect(totalDeletes, 1017);
+      expect(totalDeletes, 1067);
       verifyNever(() => userDoc.delete());
     });
 
@@ -101,6 +103,7 @@ void main() {
       stubCollection('accounts', 0);
       stubCollection('categories', 0);
       stubCollection('transactions', 0);
+      stubCollection('categoryRules', 0);
 
       await dataSource.deleteAll();
 

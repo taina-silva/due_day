@@ -13,6 +13,7 @@ import 'package:due_day/features/profile/presentation/pages/profile_page.dart';
 import 'package:due_day/features/schedule/presentation/pages/schedule_page.dart';
 // Pages
 import 'package:due_day/features/splash/presentation/pages/splash_page.dart';
+import 'package:due_day/features/statement_import/domain/entities/picked_statement_file.dart';
 import 'package:due_day/features/statement_import/presentation/pages/statement_import_page.dart';
 import 'package:due_day/features/transactions/presentation/pages/transaction_history_page.dart';
 import 'package:due_day/features/transactions/presentation/pages/transactions_page.dart';
@@ -92,7 +93,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
       // bottom action bar and muddying the account-picker modal.
       GoRoute(
         path: '/transactions/import',
-        builder: (context, state) => const StatementImportPage(),
+        builder: (context, state) => StatementImportPage(
+          initialFile: state.extra as PickedStatementFile?,
+        ),
       ),
 
       StatefulShellRoute.indexedStack(

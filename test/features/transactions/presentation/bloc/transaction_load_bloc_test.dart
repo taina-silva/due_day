@@ -50,7 +50,9 @@ void main() {
     mockSyncRecurringTransactions = MockSyncRecurringTransactions();
     mockGetCurrentUser = MockGetCurrentUser();
 
-    when(() => mockNotificationService.cancelAll()).thenAnswer((_) async {});
+    when(
+      () => mockNotificationService.cancelBillReminders(),
+    ).thenAnswer((_) async {});
     when(
       () => mockAddNotification(any()),
     ).thenAnswer((_) async => const dartz.Right(null));
@@ -100,7 +102,7 @@ void main() {
         TransactionLoaded(transactions: [tTransactionEntity]),
       ],
       verify: (_) {
-        verify(() => mockNotificationService.cancelAll()).called(1);
+        verify(() => mockNotificationService.cancelBillReminders()).called(1);
         verifyNever(() => mockAddNotification(any()));
       },
     );
@@ -177,7 +179,7 @@ void main() {
     );
 
     blocTest<TransactionLoadBloc, TransactionLoadState>(
-      'should not call cancelAll or addNotification again when the same '
+      'should not call cancelBillReminders or addNotification again when the same '
       'transactions are emitted twice in a row',
       build: () {
         when(() => mockSettingsBloc.state).thenReturn(
@@ -223,11 +225,11 @@ void main() {
       wait: const Duration(milliseconds: 50),
       // Bloc only notifies listeners once for the two stream emissions since
       // both TransactionLoaded states are equal (Bloc skips emitting
-      // duplicate states) — the real assertion here is that cancelAll/
+      // duplicate states) — the real assertion here is that cancelBillReminders/
       // addNotification aren't repeated for the second, identical emission.
       expect: () => [TransactionLoading(), isA<TransactionLoaded>()],
       verify: (_) {
-        verify(() => mockNotificationService.cancelAll()).called(1);
+        verify(() => mockNotificationService.cancelBillReminders()).called(1);
         verify(() => mockAddNotification(any())).called(1);
       },
     );

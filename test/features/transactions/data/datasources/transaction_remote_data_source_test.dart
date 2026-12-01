@@ -427,5 +427,40 @@ void main() {
         );
       });
     });
+
+    group('getUnpaidExpenses (IMP-014)', () {
+      test('queries unpaid expenses with two equality filters', () async {
+        final byType = MockQuery();
+        final byPaid = MockQuery();
+        final snapshot = MockQuerySnapshot();
+        final doc = MockQueryDocumentSnapshot();
+        when(
+          () => mockCollectionReference.where('type', isEqualTo: 'expense'),
+        ).thenReturn(byType);
+        when(() => byType.where('paid', isEqualTo: false)).thenReturn(byPaid);
+        when(() => byPaid.get()).thenAnswer((_) async => snapshot);
+        when(() => snapshot.docs).thenReturn([doc]);
+        when(() => doc.data()).thenReturn(tTransactionModel.toJson());
+
+        final result = await dataSource.getUnpaidExpenses();
+
+        expect(result.single.id, tTransactionModel.id);
+        verify(() => byType.where('paid', isEqualTo: false)).called(1);
+      });
+
+      test('throws ServerException on Firestore failure', () async {
+        final byType = MockQuery();
+        final byPaid = MockQuery();
+        when(
+          () => mockCollectionReference.where('type', isEqualTo: 'expense'),
+        ).thenReturn(byType);
+        when(() => byType.where('paid', isEqualTo: false)).thenReturn(byPaid);
+        when(() => byPaid.get()).thenThrow(
+          FirebaseException(plugin: 'firestore', code: 'unavailable'),
+        );
+
+        expect(dataSource.getUnpaidExpenses, throwsA(isA<ServerException>()));
+      });
+    });
   });
 }

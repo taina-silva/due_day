@@ -94,7 +94,7 @@ class TransactionLoadBloc
       }
       _lastReminders = reminders;
 
-      await notificationService.cancelAll();
+      await notificationService.cancelBillReminders();
 
       if (!pushEnabled) {
         return;
