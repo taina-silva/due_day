@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:due_day/core/design_system/components/buttons/app_text_button.dart';
 import 'package:due_day/core/design_system/components/messenger/app_messenger.dart';
 import 'package:due_day/core/design_system/theme/theme.dart';
@@ -33,6 +34,18 @@ class TransactionDetailsBottomSheet extends StatefulWidget {
 class _TransactionDetailsBottomSheetState
     extends State<TransactionDetailsBottomSheet> {
   bool _isSubmitting = false;
+
+  /// The localized name of the transaction's category, if it is loaded.
+  String? _categoryName(BuildContext context) {
+    final state = context.watch<CategoryLoadBloc>().state;
+    if (state is! CategoryLoaded) return null;
+    final category = state.categories.firstWhereOrNull(
+      (c) => c.id == widget.transaction.category,
+    );
+    return category == null
+        ? null
+        : AppLocalizations.of(context).categoryDisplayName(category);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -143,6 +156,15 @@ class _TransactionDetailsBottomSheetState
             ),
             SizedBox(height: dimensions.spacing.twoExtraLarge.height),
             _DetailRow(
+              label: l10n.transactionsDescriptionLabel,
+              value:
+                  transaction.displayName(
+                    categoryName: _categoryName(context),
+                  ) ??
+                  l10n.defaultTransaction,
+              icon: Icons.short_text_rounded,
+            ),
+            _DetailRow(
               label: l10n.type,
               value: _getTypeLabel(l10n, transaction.type),
               icon: _getTypeIcon(transaction.type),
@@ -170,52 +192,50 @@ class _TransactionDetailsBottomSheetState
               ),
             BlocBuilder<AccountLoadBloc, AccountLoadState>(
               builder: (context, state) {
-                String fromAccount = l10n.notAvailable;
-                String? toAccount;
-
-                if (state is AccountLoaded) {
-                  if (transaction.accountFrom != null) {
-                    try {
-                      final acc = state.accounts.firstWhere(
-                        (a) => a.id == transaction.accountFrom,
-                      );
-                      fromAccount = acc.deletedAt != null
-                          ? '${acc.name} ${l10n.accountsDeleted}'
-                          : acc.name;
-                    } catch (_) {}
+                String nameOf(String? accountId) {
+                  if (state is! AccountLoaded || accountId == null) {
+                    return l10n.notAvailable;
                   }
-                  if (transaction.accountTo != null) {
-                    try {
-                      final acc = state.accounts.firstWhere(
-                        (a) => a.id == transaction.accountTo,
-                      );
-                      toAccount = acc.deletedAt != null
-                          ? '${acc.name} ${l10n.accountsDeleted}'
-                          : acc.name;
-                    } catch (_) {}
-                  }
+                  final acc = state.accounts.firstWhereOrNull(
+                    (a) => a.id == accountId,
+                  );
+                  if (acc == null) return l10n.notAvailable;
+                  return acc.deletedAt != null
+                      ? '${acc.name} ${l10n.accountsDeleted}'
+                      : acc.name;
                 }
 
+                // A transaction has one account (TRX-008); legacy transfers
+                // keep both.
+                final isTransfer = transaction.type == TransactionType.transfer;
                 return Column(
                   children: [
                     _DetailRow(
-                      label: transaction.type == TransactionType.transfer
+                      label: isTransfer
                           ? l10n.transactionsAccountFrom
                           : l10n.navAccount,
-                      value: fromAccount,
+                      value: nameOf(
+                        isTransfer
+                            ? transaction.accountFrom
+                            : (transaction.accountFrom ??
+                                  transaction.accountTo),
+                      ),
                       icon: Icons.account_balance_wallet_outlined,
                     ),
-                    if (toAccount != null)
+                    if (isTransfer)
                       _DetailRow(
                         label: l10n.transactionsAccountTo,
-                        value: toAccount,
+                        value: nameOf(transaction.accountTo),
                         icon: Icons.account_balance_wallet_outlined,
                       ),
                   ],
                 );
               },
             ),
-            if (transaction.notes != null && transaction.notes!.isNotEmpty)
+            // A legacy item's notes already show as its description.
+            if (transaction.description?.trim().isNotEmpty == true &&
+                transaction.notes != null &&
+                transaction.notes!.isNotEmpty)
               _DetailRow(
                 label: l10n.transactionsNotesLabel,
                 value: transaction.notes!,

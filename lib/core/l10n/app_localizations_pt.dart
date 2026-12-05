@@ -9,11 +9,6 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
-  String dashboardGreeting(String name) {
-    return 'Olá, $name';
-  }
-
-  @override
   String get dashboardMonthlySummary => 'Resumo Mensal';
 
   @override
@@ -23,38 +18,21 @@ class AppLocalizationsPt extends AppLocalizations {
   String get dashboardUpcomingDues => 'Próximos Vencimentos';
 
   @override
-  String get dashboardNoUpcomingDues => 'Nenhuma conta a vencer próxima.';
+  String get dashboardNoUpcomingDues => 'Nada vence nos próximos 10 dias';
 
   @override
-  String get dashboardDueToday => 'Vence hoje';
+  String get dashboardDueToday => 'Hoje';
 
   @override
-  String get dashboardDueTomorrow => 'Vence amanhã';
+  String get dashboardDueTomorrow => 'Amanhã';
 
   @override
   String dashboardDueInDays(int days) {
-    return 'Vence em $days dias';
+    return 'Em $days dias';
   }
 
   @override
   String get dashboardCategorySpending => 'Gastos por Categoria';
-
-  @override
-  String get dashboardFinancialInsights => 'Insights Financeiros';
-
-  @override
-  String get dashboardInsightHealthy =>
-      'Suas finanças estão saudáveis este mês!';
-
-  @override
-  String dashboardInsightWarning(String category) {
-    return 'Atenção aos gastos em $category.';
-  }
-
-  @override
-  String dashboardInsightBudget(int percent) {
-    return 'Você já utilizou $percent% do seu orçamento mensal.';
-  }
 
   @override
   String get defaultTransaction => 'Transação';
@@ -127,12 +105,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get navTrans => 'Transações';
-
-  @override
-  String get navAccount => 'Contas';
-
-  @override
-  String get navCategory => 'Categorias';
 
   @override
   String get accountsTitle => 'Minhas Contas';
@@ -256,9 +228,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get categoriesSave => 'Salvar Categoria';
-
-  @override
-  String get profileTitle => 'Perfil e Configurações';
 
   @override
   String get profilePremiumMember => 'MEMBRO PREMIUM';
@@ -443,12 +412,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get transactionsTitle => 'Transações';
-
-  @override
-  String get transactionsFilterAll => 'Todas';
-
-  @override
   String get transactionsFilterIncome => 'Receitas';
 
   @override
@@ -509,9 +472,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get transactionsPaidStatus => 'STATUS DE PAGAMENTO';
 
   @override
-  String get transactionsPaidLabel => 'PAGA / RECEBIDA';
-
-  @override
   String get transactionsFrequencyWeekly => 'SEMANAL';
 
   @override
@@ -522,15 +482,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get transactionsFrequencyYearly => 'ANUAL';
-
-  @override
-  String get transactionsRecurringLabel => 'TRANSAÇÃO RECORRENTE';
-
-  @override
-  String get transactionsHistory => 'Histórico';
-
-  @override
-  String get transactionsSchedule => 'Agenda';
 
   @override
   String get transactionsTypeExpense => 'DESPESA';
@@ -552,6 +503,65 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get transactionsSelectAccount => 'Selecionar Conta';
+
+  @override
+  String get transactionsNoCategory => 'Sem categoria';
+
+  @override
+  String get transactionsNoAccount => 'Sem conta';
+
+  @override
+  String get transactionsDescriptionLabel => 'DESCRIÇÃO';
+
+  @override
+  String get transactionsDescriptionHint => 'Do que foi? ex.: Padaria';
+
+  @override
+  String get transactionsDescriptionRequired => 'Informe uma descrição';
+
+  @override
+  String get transactionsAmountRequired => 'Informe um valor';
+
+  @override
+  String get transactionsAccountLabel => 'CONTA';
+
+  @override
+  String get transactionsRepeat => 'REPETIR';
+
+  @override
+  String get transactionsRepeatNone => 'Não repete';
+
+  @override
+  String get transactionsRepeatMonthly => 'Mensal';
+
+  @override
+  String get transactionsRepeatYearly => 'Anual';
+
+  @override
+  String get transactionsMoreOptions => 'Mais opções';
+
+  @override
+  String get billReminderChannelName => 'Lembretes de contas';
+
+  @override
+  String get billReminderChannelDescription =>
+      'Avisos antes do vencimento das suas contas e faturas';
+
+  @override
+  String get cardBillReminderTitle => 'Fatura do cartão perto de vencer';
+
+  @override
+  String cardBillReminderBody(String account, String date) {
+    return '$account: fatura vence em $date';
+  }
+
+  @override
+  String get cardBillReminderTodayTitle => 'Fatura do cartão vence hoje';
+
+  @override
+  String cardBillReminderTodayBody(String account) {
+    return '$account: fatura vence hoje';
+  }
 
   @override
   String get transactionsEditTransaction => 'Editar Transação';
@@ -593,9 +603,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get statementImportTitle => 'Importar Extrato';
-
-  @override
-  String get statementImportEntryTooltip => 'Importar extrato';
 
   @override
   String get statementImportIntroTitle => 'Importe um extrato bancário';
@@ -688,18 +695,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get transactionsNotificationRecurringDebitedTitle =>
-      'Conta recorrente debitada';
-
-  @override
-  String transactionsNotificationRecurringDebitedBody(
-    String description,
-    String amount,
-  ) {
-    return 'O débito recorrente \'$description\' de $amount foi debitado e pago automaticamente.';
-  }
-
-  @override
   String get scheduleTitle => 'Agenda Financeira';
 
   @override
@@ -787,22 +782,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get period => 'Período';
 
   @override
-  String get apply => 'Aplicar';
-
-  @override
   String get transactionsFrequencyNone => 'ÚNICA';
-
-  @override
-  String get dateThisWeek => 'Esta Semana';
-
-  @override
-  String get dateThisMonth => 'Este Mês';
-
-  @override
-  String get dateLastMonth => 'Mês Passado';
-
-  @override
-  String get dateCustom => 'Personalizado';
 
   @override
   String get commonAdd => 'Adicionar';
@@ -917,9 +897,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get dashboardNextMonth => 'Próximo mês';
 
   @override
-  String get dashboardSpent => 'Gasto';
-
-  @override
   String get dashboardInvested => 'Investido';
 
   @override
@@ -989,4 +966,96 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get importReminderChannelDescription =>
       'Lembra você, todo domingo à noite, de importar seu extrato';
+
+  @override
+  String get navSchedule => 'Agenda';
+
+  @override
+  String get navSettings => 'Ajustes';
+
+  @override
+  String get addActionImport => 'Importar extrato';
+
+  @override
+  String get addActionManual => 'Adicionar manualmente';
+
+  @override
+  String dashboardSpentIn(String month) {
+    return 'Gasto em $month';
+  }
+
+  @override
+  String dashboardVsUp(int percent, String month) {
+    return '↑ $percent% vs $month';
+  }
+
+  @override
+  String dashboardVsDown(int percent, String month) {
+    return '↓ $percent% vs $month';
+  }
+
+  @override
+  String dashboardVsSame(String month) {
+    return 'Igual a $month';
+  }
+
+  @override
+  String dashboardPlanned(String amount) {
+    return 'Previsto até o fim do mês: $amount';
+  }
+
+  @override
+  String dashboardPlannedWithBills(String amount, String pending, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count contas',
+      one: '1 conta',
+    );
+    return 'Previsto até o fim do mês: $amount (+ $pending em $_temp0)';
+  }
+
+  @override
+  String dashboardUncategorizedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sem categoria',
+      one: '$count sem categoria',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardManageCategories => 'Gerenciar categorias';
+
+  @override
+  String get dashboardDueOverdue => 'Atrasada';
+
+  @override
+  String get categoryDetailEdit => 'Editar categoria';
+
+  @override
+  String get transactionsAllMonths => 'Todos os meses';
+
+  @override
+  String get transactionsFilterAccount => 'Conta';
+
+  @override
+  String get transactionsAllAccounts => 'Todas as contas';
+
+  @override
+  String get transactionsAllCategories => 'Todas as categorias';
+
+  @override
+  String get transactionsSearchHint => 'Buscar descrição';
+
+  @override
+  String get transactionsClearFilters => 'Limpar filtros';
+
+  @override
+  String get transactionsThisMonth => 'Este mês';
+
+  @override
+  String get navAccount => 'Contas';
 }

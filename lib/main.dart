@@ -22,6 +22,7 @@ import 'package:due_day/features/notifications/presentation/bloc/notifications_l
 import 'package:due_day/features/notifications/presentation/bloc/notifications_load_event.dart';
 import 'package:due_day/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:due_day/features/profile/presentation/bloc/user_data_action_bloc.dart';
+import 'package:due_day/features/schedule/presentation/bloc/reminders_bloc.dart';
 import 'package:due_day/features/transactions/presentation/bloc/transaction_action_bloc.dart';
 import 'package:due_day/features/transactions/presentation/bloc/transaction_load_bloc.dart';
 import 'package:due_day/firebase_options.dart';
@@ -126,6 +127,9 @@ class _DueDayAppState extends State<DueDayApp> {
         BlocProvider(create: (_) => di.sl<CategoryLoadBloc>()),
         BlocProvider(create: (_) => di.sl<CategoryActionBloc>()),
         BlocProvider(create: (_) => di.sl<TransactionLoadBloc>()),
+        // Bill and card reminders follow the data for the whole session
+        // (SCH-006), so it starts with the app, not with a screen.
+        BlocProvider(lazy: false, create: (_) => di.sl<RemindersBloc>()),
         BlocProvider(create: (_) => di.sl<TransactionActionBloc>()),
         BlocProvider(create: (_) => di.sl<DashboardBloc>()),
         BlocProvider(

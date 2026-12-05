@@ -1,20 +1,22 @@
+import 'package:due_day/core/utils/extensions/month_extension.dart';
 import 'package:due_day/features/accounts/domain/entities/account_category.dart';
 import 'package:due_day/features/accounts/domain/entities/account_entity.dart';
-import 'package:due_day/features/accounts/domain/usecases/account_usecases.dart';
 import 'package:due_day/features/categories/domain/entities/category_entity.dart';
 import 'package:due_day/features/categories/domain/usecases/category_usecases.dart';
+import 'package:due_day/features/dashboard/domain/entities/category_detail.dart';
 import 'package:due_day/features/dashboard/domain/entities/dashboard_summary.dart';
+import 'package:due_day/features/dashboard/domain/usecases/get_category_detail.dart';
 import 'package:due_day/features/dashboard/domain/usecases/get_dashboard_summary.dart';
 import 'package:due_day/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:due_day/features/transactions/domain/usecases/transaction_usecases.dart';
 import 'package:mocktail/mocktail.dart';
 
 // Usecase Mocks
-class MockGetAccounts extends Mock implements GetAccounts {}
-
 class MockGetTransactions extends Mock implements GetTransactions {}
 
 class MockGetDashboardSummary extends Mock implements GetDashboardSummary {}
+
+class MockGetCategoryDetail extends Mock implements GetCategoryDetail {}
 
 class MockGetCategories extends Mock implements GetCategories {}
 
@@ -87,10 +89,24 @@ final tCategory1 = CategoryEntity(
 
 final tDashboardSummary = DashboardSummary(
   month: DateTime(2026, 7),
+  monthKind: MonthKind.current,
   spent: 50.0,
+  previousSpent: 40.0,
   income: 200.0,
   invested: 0,
+  plannedPendingAmount: 100.0,
+  plannedPendingCount: 1,
+  uncategorizedCount: 0,
+  spendingByCategory: const [
+    CategorySpending(categoryId: 'cat-1', amount: 50.0, share: 1),
+  ],
   upcomingDues: [tUnpaidExpenseTx],
-  spendingByCategory: const {'cat-1': 50.0},
-  insight: const DashboardInsight(type: DashboardInsightType.healthy),
+);
+
+final tCategoryDetail = CategoryDetail(
+  month: DateTime(2026, 7),
+  categoryId: 'cat-1',
+  total: 50.0,
+  previousTotal: 40.0,
+  transactions: [tExpenseTx],
 );

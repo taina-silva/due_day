@@ -7,6 +7,7 @@ import 'package:due_day/features/accounts/presentation/bloc/account_load_bloc.da
 import 'package:due_day/features/accounts/presentation/bloc/account_load_state.dart';
 import 'package:due_day/features/accounts/presentation/utils/account_failure_extension.dart';
 import 'package:due_day/features/accounts/presentation/widgets/create_account_flow.dart';
+import 'package:due_day/features/transactions/presentation/widgets/bottom_sheets/selection_cleared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -19,10 +20,14 @@ class AccountSelectionBottomSheet extends StatelessWidget {
   /// returned as if it had been picked (IMP-018).
   final bool allowCreate;
 
+  /// Adds a "No account" row that returns [SelectionCleared].
+  final bool allowClear;
+
   const AccountSelectionBottomSheet({
     super.key,
     this.preferredType,
     this.allowCreate = false,
+    this.allowClear = false,
   });
 
   @override
@@ -98,8 +103,30 @@ class AccountSelectionBottomSheet extends StatelessWidget {
                       padding: EdgeInsets.only(
                         bottom: spacing.largeExtraLarge.height,
                       ),
-                      itemCount: accounts.length + (allowCreate ? 1 : 0),
-                      itemBuilder: (context, index) {
+                      itemCount:
+                          accounts.length +
+                          (allowCreate ? 1 : 0) +
+                          (allowClear ? 1 : 0),
+                      itemBuilder: (context, listIndex) {
+                        if (allowClear && listIndex == 0) {
+                          return ListTile(
+                            key: const Key('clear_account'),
+                            minTileHeight: 44.height,
+                            leading: Icon(
+                              Icons.block_rounded,
+                              color: colors.resource.secondary,
+                            ),
+                            title: Text(
+                              l10n.transactionsNoAccount,
+                              style: typography.body.large,
+                            ),
+                            onTap: () => Navigator.pop(
+                              context,
+                              const SelectionCleared(),
+                            ),
+                          );
+                        }
+                        final index = allowClear ? listIndex - 1 : listIndex;
                         if (index == accounts.length) {
                           return _buildNewAccountTile(context);
                         }

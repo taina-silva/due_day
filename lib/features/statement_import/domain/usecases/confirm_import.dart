@@ -104,7 +104,7 @@ class ConfirmImport {
       paid: true,
       isRecurring: false,
       frequency: TransactionFrequency.none,
-      notes: parsed.memo,
+      description: parsed.memo,
       createdAt: createdAt,
       externalId: parsed.externalId,
       importSource: parsed.source.name,

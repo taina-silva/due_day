@@ -29,6 +29,9 @@ import 'package:due_day/features/transactions/domain/usecases/transaction_usecas
 import 'package:due_day/features/transactions/presentation/bloc/transaction_action_bloc.dart';
 import 'package:due_day/features/transactions/presentation/bloc/transaction_action_event.dart';
 import 'package:due_day/features/transactions/presentation/bloc/transaction_action_state.dart';
+import 'package:due_day/features/transactions/presentation/bloc/transaction_form_bloc.dart';
+import 'package:due_day/features/transactions/presentation/bloc/transaction_form_event.dart';
+import 'package:due_day/features/transactions/presentation/bloc/transaction_form_state.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -83,6 +86,10 @@ class MockSettingsBloc extends MockBloc<SettingsEvent, SettingsState>
 class MockTransactionActionBloc
     extends MockBloc<TransactionActionEvent, TransactionActionState>
     implements TransactionActionBloc {}
+
+class MockTransactionFormBloc
+    extends MockBloc<TransactionFormEvent, TransactionFormState>
+    implements TransactionFormBloc {}
 
 class MockAccountLoadBloc extends MockBloc<AccountLoadEvent, AccountLoadState>
     implements AccountLoadBloc {}
@@ -172,6 +179,6 @@ TransactionEntity tScheduled(
   dueDate: due,
   paid: false,
   isRecurring: false,
-  notes: 'Electricity',
+  description: 'Electricity',
   createdAt: DateTime(2026, 8, 1),
 );

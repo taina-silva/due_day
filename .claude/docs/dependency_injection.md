@@ -43,7 +43,7 @@ void initCategories() {
 }
 ```
 
-All feature blocs are provided globally in `main.dart`'s root `MultiBlocProvider`:
+Feature blocs are provided globally in `main.dart`'s root `MultiBlocProvider`, except page-scoped BLoCs (`ScheduleLoadBloc`, `CategoryDetailBloc`, `TransactionHistoryBloc`, and `TransactionFormBloc`, which the add/edit transaction sheet creates), which their page or sheet creates with `BlocProvider(create: (_) => sl<…>())`. `RemindersBloc` is provided globally with `lazy: false` so bill and card reminders follow the data for the whole session (it takes `SettingsBloc` and `AuthBloc`, so `initSchedule` runs after both). A tab page lives as long as its branch, so its bloc keeps the tab's state (NAV-001):
 
 ```dart
 BlocProvider(create: (_) => di.sl<CategoryLoadBloc>()),

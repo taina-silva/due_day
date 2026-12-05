@@ -7,9 +7,19 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 class NotificationService {
-  /// Fixed id of the weekly import reminder (SCH-001). Bill reminders use
-  /// small sequential ids, so they never collide with it.
+  /// Fixed id of the weekly import reminder (SCH-001). Bill and card
+  /// reminder ids live in their own ranges, so they never collide with it.
   static const int importReminderId = 900001;
+
+  /// Bill reminder ids fall in `[billIdBase, billIdBase + idRangeSize)`;
+  /// card reminder ids in `[cardIdBase, cardIdBase + idRangeSize)`. Both are
+  /// above the weekly reminder id and inside a 32-bit integer.
+  static const int billIdBase = 1000000;
+  static const int cardIdBase = 501000000;
+  static const int idRangeSize = 500000000;
+
+  /// Android channel of bill and card reminders.
+  static const String billChannelId = 'dueday_reminders';
 
   /// Tap payload of the weekly import reminder.
   static const String importPayload = 'import';
@@ -95,31 +105,76 @@ class NotificationService {
     return granted ?? false;
   }
 
-  Future<void> scheduleTransactionReminder({
+  /// The id of the bill reminder identified by [key] (SCH-004). The same
+  /// key always gives the same id, so rescheduling replaces it.
+  static int billReminderId(String key) =>
+      billIdBase + _stableHash(key) % idRangeSize;
+
+  /// The id of the card reminder identified by [key] (SCH-005).
+  static int cardReminderId(String key) =>
+      cardIdBase + _stableHash(key) % idRangeSize;
+
+  /// FNV-1a over the UTF-16 code units. Unlike `String.hashCode`, it gives
+  /// the same value on every run, which stable ids need.
+  static int _stableHash(String value) {
+    var hash = 0x811c9dc5;
+    for (final unit in value.codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+    }
+    return hash;
+  }
+
+  /// Creates the bill reminders channel, or renames it when the language
+  /// changed (SCH-007). Android only; a no-op elsewhere.
+  Future<void> ensureBillChannel({
+    required String name,
+    required String description,
+  }) async {
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    await android?.createNotificationChannel(
+      AndroidNotificationChannel(
+        billChannelId,
+        name,
+        description: description,
+        importance: Importance.max,
+      ),
+    );
+  }
+
+  /// Schedules a bill or card reminder (SCH-004, SCH-005) with already
+  /// localized texts. Inexact on purpose: exact alarms need the
+  /// `SCHEDULE_EXACT_ALARM` permission on Android 12+, and without it
+  /// scheduling throws; the delay is a few minutes at most. [id] comes from [billReminderId] / [cardReminderId].
+  /// Dates that are not in the future are skipped.
+  Future<void> scheduleReminder({
     required int id,
     required String title,
     required String body,
     required DateTime scheduledDate,
+    required String channelName,
+    required String channelDescription,
   }) async {
-    // Only schedule if the date is in the future
-    if (scheduledDate.isBefore(DateTime.now())) return;
+    if (!scheduledDate.isAfter(DateTime.now())) return;
 
     await _plugin.zonedSchedule(
       id: id,
       title: title,
       body: body,
       scheduledDate: tz.TZDateTime.from(scheduledDate, tz.local),
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          'dueday_reminders',
-          'Lembretes de Contas',
-          channelDescription: 'Canal para alertas de vencimento do DueDay',
+          billChannelId,
+          channelName,
+          channelDescription: channelDescription,
           importance: Importance.max,
           priority: Priority.high,
         ),
-        iOS: DarwinNotificationDetails(),
+        iOS: const DarwinNotificationDetails(),
       ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     );
   }
 
@@ -152,7 +207,9 @@ class NotificationService {
 
   Future<void> cancelImportReminder() => _plugin.cancel(id: importReminderId);
 
-  /// Cancels every pending reminder except the weekly import one (SCH-002).
+  /// Cancels every pending bill and card reminder, including the sequential
+  /// ids older versions scheduled, but never the weekly import one
+  /// (SCH-002, SCH-006).
   Future<void> cancelBillReminders() async {
     final pending = await _plugin.pendingNotificationRequests();
     for (final request in pending) {

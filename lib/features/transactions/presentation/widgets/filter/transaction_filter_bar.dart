@@ -1,152 +1,183 @@
 import 'package:due_day/core/design_system/theme/theme.dart';
 import 'package:due_day/core/l10n/l10n_extension.dart';
-import 'package:due_day/core/utils/extensions/date_extension.dart';
+import 'package:due_day/core/utils/app_constants.dart';
 import 'package:due_day/core/utils/extensions/num_extension.dart';
-import 'package:due_day/features/categories/domain/entities/category_entity.dart';
-import 'package:due_day/features/categories/presentation/utils/category_l10n_extension.dart';
 import 'package:due_day/features/transactions/domain/entities/transaction_entity.dart';
-import 'package:due_day/features/transactions/presentation/utils/transaction_type_extension.dart';
+import 'package:due_day/features/transactions/domain/entities/transaction_filter.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
+/// Month stepper, search, and filter chips of the Transactions tab
+/// (TRX-006, TRX-007).
 class TransactionFilterBar extends StatelessWidget {
-  final TransactionType? selectedType;
-  final String? selectedCategoryId;
-  final TransactionFrequency? selectedFrequency;
-  final DateTime? startDate;
-  final DateTime? endDate;
-  final List<CategoryEntity> categories;
+  final TransactionFilter filter;
+  final bool isFiltered;
+  final String? categoryLabel;
+  final String? accountLabel;
+  final TextEditingController searchController;
 
-  final Function(TransactionType?) onTypeChanged;
+  /// Null means "All months".
+  final ValueChanged<DateTime?> onMonthChanged;
+  final ValueChanged<TransactionType?> onTypeChanged;
   final VoidCallback onCategoryTap;
-  final VoidCallback onFrequencyTap;
-  final VoidCallback onDateTap;
-  final VoidCallback onOpenAdvancedFilters;
+  final VoidCallback onAccountTap;
+  final ValueChanged<String> onQueryChanged;
+  final VoidCallback onClear;
 
   const TransactionFilterBar({
-    required this.selectedType,
-    required this.selectedCategoryId,
-    required this.selectedFrequency,
-    required this.startDate,
-    required this.endDate,
-    required this.categories,
+    required this.filter,
+    required this.isFiltered,
+    required this.categoryLabel,
+    required this.accountLabel,
+    required this.searchController,
+    required this.onMonthChanged,
     required this.onTypeChanged,
     required this.onCategoryTap,
-    required this.onFrequencyTap,
-    required this.onDateTap,
-    required this.onOpenAdvancedFilters,
+    required this.onAccountTap,
+    required this.onQueryChanged,
+    required this.onClear,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colors = context.colors;
     final spacing = context.spacing;
 
-    final selectedCategory = categories
-        .where((c) => c.id == selectedCategoryId)
-        .firstOrNull;
+    final hasCategory = filter.categoryId != null || filter.uncategorizedOnly;
 
-    return Container(
-      padding: EdgeInsets.symmetric(vertical: spacing.medium.height),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: spacing.largeExtraLarge.width),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _MonthStepper(month: filter.month, onChanged: onMonthChanged),
+          SizedBox(height: spacing.small.height),
+          TextField(
+            controller: searchController,
+            onChanged: onQueryChanged,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: l10n.transactionsSearchHint,
+              prefixIcon: const Icon(Icons.search_rounded),
+              isDense: true,
+            ),
+          ),
+          SizedBox(height: spacing.small.height),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: spacing.medium.width),
             child: Row(
               children: [
-                // Type Filter (Primary)
                 _FilterChip(
                   label: l10n.all,
-                  isSelected: selectedType == null,
+                  isSelected: filter.type == null,
                   onTap: () => onTypeChanged(null),
                 ),
                 SizedBox(width: spacing.small.width),
                 _FilterChip(
                   label: l10n.income,
-                  isSelected: selectedType == TransactionType.income,
+                  isSelected: filter.type == TransactionType.income,
                   onTap: () => onTypeChanged(TransactionType.income),
-                  activeColor: colors.system.success,
                 ),
                 SizedBox(width: spacing.small.width),
                 _FilterChip(
                   label: l10n.expense,
-                  isSelected: selectedType == TransactionType.expense,
+                  isSelected: filter.type == TransactionType.expense,
                   onTap: () => onTypeChanged(TransactionType.expense),
-                  activeColor: colors.system.error,
                 ),
-                // No Transfer filter (TRX-001).
-
-                // Divider
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: spacing.small.width,
-                  ),
-                  child: Container(
-                    height: 24.height,
-                    width: 1.width,
-                    color: colors.resource.neutral.withValues(alpha: 0.3),
-                  ),
-                ),
-
-                // Category Filter
+                SizedBox(width: spacing.small.width),
                 _FilterChip(
-                  label:
-                      l10n.categoryDisplayNameOrNull(selectedCategory) ??
-                      l10n.category,
-                  isSelected: selectedCategoryId != null,
-                  onTap: onCategoryTap,
+                  label: categoryLabel ?? l10n.category,
                   icon: Icons.category_outlined,
+                  isSelected: hasCategory,
+                  onTap: onCategoryTap,
                 ),
                 SizedBox(width: spacing.small.width),
-
-                // Frequency Filter
                 _FilterChip(
-                  label: selectedFrequency != null
-                      ? selectedFrequency!.getLabel(context)
-                      : l10n.frequency,
-                  isSelected: selectedFrequency != null,
-                  onTap: onFrequencyTap,
-                  icon: Icons.repeat_rounded,
-                ),
-                SizedBox(width: spacing.small.width),
-
-                // Date Filter
-                _FilterChip(
-                  label: startDate.toRangeLabel(context, endDate: endDate),
-                  isSelected: startDate != null,
-                  onTap: onDateTap,
-                  icon: Icons.calendar_today_outlined,
-                ),
-
-                SizedBox(width: spacing.small.width),
-
-                // Advanced Filters Button
-                GestureDetector(
-                  onTap: onOpenAdvancedFilters,
-                  child: Container(
-                    padding: EdgeInsets.all(spacing.small.scale),
-                    decoration: BoxDecoration(
-                      color: colors.lightSurface,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: colors.resource.neutral,
-                        width: context.stroke.medium,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.tune,
-                      size: 20.scale,
-                      color: colors.system.info,
-                    ),
-                  ),
+                  label: accountLabel ?? l10n.transactionsFilterAccount,
+                  icon: Icons.account_balance_wallet_outlined,
+                  isSelected: filter.accountId != null,
+                  onTap: onAccountTap,
                 ),
               ],
             ),
           ),
+          if (isFiltered)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: onClear,
+                icon: const Icon(Icons.filter_alt_off_outlined),
+                label: Text(l10n.transactionsClearFilters),
+              ),
+            ),
         ],
       ),
+    );
+  }
+}
+
+class _MonthStepper extends StatelessWidget {
+  final DateTime? month;
+  final ValueChanged<DateTime?> onChanged;
+
+  const _MonthStepper({required this.month, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final typography = context.typography;
+    final sizes = context.sizes;
+    final minTarget = BoxConstraints(
+      minWidth: AppConstants.minTouchTarget.scale,
+      minHeight: AppConstants.minTouchTarget.scale,
+    );
+    final current = month;
+
+    final title = current == null
+        ? l10n.transactionsAllMonths
+        : toBeginningOfSentenceCase(
+            DateFormat.yMMMM(context.localeString).format(current),
+            context.localeString,
+          );
+
+    return Row(
+      children: [
+        IconButton(
+          constraints: minTarget,
+          tooltip: l10n.dashboardPreviousMonth,
+          icon: Icon(Icons.chevron_left_rounded, size: sizes.iconMedium.scale),
+          onPressed: current == null
+              ? null
+              : () => onChanged(DateTime(current.year, current.month - 1)),
+        ),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: typography.title.medium,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+        IconButton(
+          constraints: minTarget,
+          tooltip: l10n.dashboardNextMonth,
+          icon: Icon(Icons.chevron_right_rounded, size: sizes.iconMedium.scale),
+          onPressed: current == null
+              ? null
+              : () => onChanged(DateTime(current.year, current.month + 1)),
+        ),
+        TextButton(
+          onPressed: () => onChanged(current == null ? DateTime.now() : null),
+          child: Text(
+            current == null
+                ? l10n.transactionsThisMonth
+                : l10n.transactionsAllMonths,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -155,14 +186,12 @@ class _FilterChip extends StatelessWidget {
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
-  final Color? activeColor;
   final IconData? icon;
 
   const _FilterChip({
     required this.label,
     required this.isSelected,
     required this.onTap,
-    this.activeColor,
     this.icon,
   });
 
@@ -173,45 +202,54 @@ class _FilterChip extends StatelessWidget {
     final radius = context.radius;
     final typography = context.typography;
 
-    final baseColor = activeColor ?? colors.system.info;
+    final baseColor = colors.resource.primary;
+    final textColor = isSelected ? baseColor : context.onSurfaceVariantColor;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(
-          horizontal: spacing.medium.width,
-          vertical: spacing.small.height,
-        ),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? baseColor.withValues(alpha: 0.15)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(radius.medium),
-          border: Border.all(
-            color: isSelected ? baseColor : colors.resource.neutral,
-            width: context.stroke.medium,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(radius.medium),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: AppConstants.minTouchTarget.scale,
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 16.scale,
-                color: isSelected ? baseColor : colors.resource.secondary,
-              ),
-              SizedBox(width: spacing.extraSmall.width),
-            ],
-            Text(
-              label,
-              style: typography.body.small.copyWith(
-                color: isSelected ? baseColor : colors.resource.secondary,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          child: Container(
+            alignment: Alignment.center,
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.medium.width,
+              vertical: spacing.small.height,
+            ),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? baseColor.withValues(alpha: 0.15)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(radius.medium),
+              border: Border.all(
+                color: isSelected ? baseColor : colors.resource.neutral,
+                width: context.stroke.medium,
               ),
             ),
-          ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 16.scale, color: textColor),
+                  SizedBox(width: spacing.extraSmall.width),
+                ],
+                Text(
+                  label,
+                  style: typography.body.small.copyWith(
+                    color: textColor,
+                    fontWeight: isSelected
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -1,4 +1,4 @@
-import 'package:due_day/features/statement_import/domain/utils/text_folding.dart';
+import 'package:due_day/core/utils/text_folding.dart';
 
 /// Recognizes card bill payment lines so they arrive as *Ignored* (IMP-008).
 ///

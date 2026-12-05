@@ -3,7 +3,8 @@ import 'package:due_day/features/transactions/domain/entities/transaction_entity
 
 /// Finds the scheduled expenses an imported expense may be paying (IMP-014).
 ///
-/// A candidate is an unpaid, non-template expense with a due date within
+/// A candidate is an unpaid expense, other than a weekly/bi-weekly template,
+/// with a due date within
 /// ±[maxDaysApart] days of the line's date and an amount within
 /// ±[maxAmountPercent]% of the scheduled amount. A scheduled item belongs to
 /// one line only: the closest one.
@@ -55,7 +56,7 @@ class FindMatchCandidates {
   bool _isEligible(TransactionEntity t) =>
       t.type == TransactionType.expense &&
       !t.paid &&
-      !t.isRecurring &&
+      !t.isLegacyTemplate &&
       t.dueDate != null;
 
   _Distance? _distance(

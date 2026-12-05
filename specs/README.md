@@ -46,7 +46,7 @@ Items whose external id already exists are marked "already imported" and not sav
 - …
 ```
 
-**ID prefixes:** `IMP` import · `DSH` dashboard · `TRX` transactions · `CAT` categories · `ACC` accounts · `SCH` schedule & reminders · `SET` settings. IDs are never reused. Tests may cite them (`'IMP-001: given …'`).
+**ID prefixes:** `IMP` import · `DSH` dashboard · `TRX` transactions · `CAT` categories · `ACC` accounts · `SCH` schedule & reminders · `SET` settings · `NAV` navigation. IDs are never reused. Tests may cite them (`'IMP-001: given …'`).
 
 `spec-delta.md` uses the same format under `ADDED`, `MODIFIED` (with `was: …`), and `REMOVED`.
 

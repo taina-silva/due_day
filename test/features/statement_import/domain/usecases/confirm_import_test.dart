@@ -99,32 +99,32 @@ void main() {
       expect(written.toCreate.single.externalId, tParsedDebit.externalId);
     });
 
-    test(
-      'maps a negative amount to an expense and a positive one to income',
-      () async {
-        final written = await confirm([pendingDebit, pendingCredit]);
+    test('IMP-020: maps a negative amount to an expense and a positive one to '
+        'income, with the memo as description', () async {
+      final written = await confirm([pendingDebit, pendingCredit]);
 
-        final expense = written.toCreate.firstWhere(
-          (t) => t.externalId == tParsedDebit.externalId,
-        );
-        final income = written.toCreate.firstWhere(
-          (t) => t.externalId == tParsedCredit.externalId,
-        );
+      final expense = written.toCreate.firstWhere(
+        (t) => t.externalId == tParsedDebit.externalId,
+      );
+      final income = written.toCreate.firstWhere(
+        (t) => t.externalId == tParsedCredit.externalId,
+      );
 
-        expect(expense.type, TransactionType.expense);
-        expect(expense.amount, 19.90);
-        expect(expense.accountFrom, 'acc-import-1');
-        expect(expense.accountTo, isNull);
-        expect(expense.category, 'category-1');
-        expect(expense.paid, isTrue);
-        expect(expense.importSource, 'ofx');
+      expect(expense.type, TransactionType.expense);
+      expect(expense.amount, 19.90);
+      expect(expense.accountFrom, 'acc-import-1');
+      expect(expense.accountTo, isNull);
+      expect(expense.category, 'category-1');
+      expect(expense.paid, isTrue);
+      expect(expense.importSource, 'ofx');
+      expect(expense.description, 'Compra no débito - FAKE COMERCIO LTDA');
+      expect(expense.notes, isNull);
 
-        expect(income.type, TransactionType.income);
-        expect(income.amount, 1000.00);
-        expect(income.accountTo, 'acc-import-1');
-        expect(income.accountFrom, isNull);
-      },
-    );
+      expect(income.type, TransactionType.income);
+      expect(income.amount, 1000.00);
+      expect(income.accountTo, 'acc-import-1');
+      expect(income.accountFrom, isNull);
+    });
   });
 
   group('IMP-015: matched items pay the scheduled transaction', () {
@@ -166,7 +166,8 @@ void main() {
       expect(update.transaction.accountFrom, 'acc-import-1');
       expect(update.transaction.externalId, line.externalId);
       expect(update.transaction.importSource, 'ofx');
-      expect(update.transaction.notes, 'Electricity');
+      expect(update.transaction.description, 'Electricity');
+      expect(update.transaction.notes, isNull);
       expect(update.transaction.category, 'bills');
     });
 

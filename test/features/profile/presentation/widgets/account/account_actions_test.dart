@@ -59,7 +59,7 @@ void main() {
             routes: [
               GoRoute(
                 path: '/',
-                builder: (_, _) => const Scaffold(body: AccountActions()),
+                builder: (_, _) => const Scaffold(body: DeleteDataAction()),
               ),
             ],
           ),
@@ -75,7 +75,7 @@ void main() {
     expect(find.textContaining("can't be undone"), findsOneWidget);
   }
 
-  group('AccountActions — delete all my data', () {
+  group('DeleteDataAction — delete all my data', () {
     testWidgets('SET-001: confirming dispatches the delete', (tester) async {
       await pump(tester);
       await openDialog(tester);

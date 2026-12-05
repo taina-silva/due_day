@@ -116,6 +116,102 @@ void main() {
     });
   });
 
+  group('SCH-004: bill and card reminder ids', () {
+    test('the same key always gives the same id', () {
+      expect(
+        NotificationService.billReminderId('tx-1:dueToday'),
+        NotificationService.billReminderId('tx-1:dueToday'),
+      );
+      expect(
+        NotificationService.billReminderId('tx-1:dueToday'),
+        isNot(NotificationService.billReminderId('tx-1:dueTomorrow')),
+      );
+    });
+
+    test('ids stay inside their ranges, away from the weekly reminder', () {
+      for (final key in [
+        'a',
+        'tx-1:dueToday',
+        'card:acc:2026-10-07:day',
+        'é',
+      ]) {
+        final bill = NotificationService.billReminderId(key);
+        final card = NotificationService.cardReminderId(key);
+
+        expect(bill, inInclusiveRange(1000000, 500999999));
+        expect(card, inInclusiveRange(501000000, 1000999999));
+        expect(bill, isNot(NotificationService.importReminderId));
+        expect(card, lessThan(2147483647));
+      }
+    });
+
+    test('the id of a known key never changes between runs', () {
+      // Pinned: a changed hash would orphan every scheduled reminder.
+      expect(
+        NotificationService.billReminderId('a'),
+        1000000 + 0xe40c292c % 500000000,
+      );
+    });
+  });
+
+  group('SCH-007: localized bill channel', () {
+    test('scheduleReminder uses the given channel texts', () async {
+      final calls = <Map<Symbol, dynamic>>[];
+      when(
+        () => plugin.zonedSchedule(
+          id: any(named: 'id'),
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          scheduledDate: any(named: 'scheduledDate'),
+          notificationDetails: any(named: 'notificationDetails'),
+          androidScheduleMode: any(named: 'androidScheduleMode'),
+        ),
+      ).thenAnswer((invocation) async => calls.add(invocation.namedArguments));
+
+      await service.scheduleReminder(
+        id: 1000001,
+        title: 'Bill due today!',
+        body: 'Electricity',
+        scheduledDate: DateTime.now().add(const Duration(days: 1)),
+        channelName: 'Bill reminders',
+        channelDescription: 'Alerts before bills',
+      );
+
+      final details = calls.single[#notificationDetails] as NotificationDetails;
+      expect(details.android!.channelId, NotificationService.billChannelId);
+      expect(details.android!.channelName, 'Bill reminders');
+      expect(details.android!.channelDescription, 'Alerts before bills');
+      expect(calls.single[#id], 1000001);
+      // Exact alarms need a permission this app doesn't hold on Android 12+.
+      expect(
+        calls.single[#androidScheduleMode],
+        AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    });
+
+    test('scheduleReminder skips a time that is not in the future', () async {
+      await service.scheduleReminder(
+        id: 1000001,
+        title: 't',
+        body: 'b',
+        scheduledDate: DateTime.now().subtract(const Duration(minutes: 1)),
+        channelName: 'n',
+        channelDescription: 'd',
+      );
+
+      verifyNever(
+        () => plugin.zonedSchedule(
+          id: any(named: 'id'),
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          scheduledDate: any(named: 'scheduledDate'),
+          notificationDetails: any(named: 'notificationDetails'),
+          androidScheduleMode: any(named: 'androidScheduleMode'),
+        ),
+      );
+    });
+  });
+
   test(
     'SCH-002: cancelling bill reminders keeps the weekly import one',
     () async {

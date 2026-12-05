@@ -135,7 +135,7 @@ The review list shows, in order: **Uncategorized** (selected new items without a
 - **Then** they are saved without category
 
 ### IMP-014: Match candidates
-A new imported **expense** has as candidates every transaction that is an expense, unpaid, not a recurring template (`isRecurring == false`), with due date within ±5 days of the item's date and amount within ±15% of the *scheduled* amount (the item's amount may be up to 15% above or below it). Candidates are sorted by date distance, then amount distance. A scheduled item can be matched by only one item in the same import; the closest item (same sort) gets it. Income items are never matched.
+A new imported **expense** has as candidates every transaction that is an expense, unpaid, and **not a weekly/bi-weekly template**, with due date within ±5 days of the item's date and amount within ±15% of the item's amount. Unpaid monthly/yearly templates are candidates, because a template is its own first occurrence (TRX-014). Candidates are sorted by date distance, then amount distance. A scheduled item can be matched by only one item in the same import; the closest item (same sort) gets it. Income items are never matched.
 
 #### Scenario: electricity bill
 - **Given** an unpaid "Electricity" R$ 180 due 2026-09-10
@@ -146,9 +146,10 @@ A new imported **expense** has as candidates every transaction that is an expens
 - **Given** an unpaid R$ 180 due 2026-09-10
 - **Then** a line of −R$ 210 (+16.7%) or one dated 2026-09-16 (6 days) has no match
 
-#### Scenario: recurring template
-- **Given** a monthly recurring template due 2026-09-10 and no generated instance
-- **Then** the template is not a candidate
+#### Scenario: unpaid first occurrence
+- **Given** a new unpaid monthly template "Rent" R$ 2,000 due 2026-09-10
+- **When** a statement line of −R$ 2,000 on 2026-09-10 is reviewed
+- **Then** the item matches Rent, and confirming marks the template paid
 
 ### IMP-015: Default action on a match
 An item with candidates is pre-linked to the first one and shown as "Pays <description/category> · <due date>". On confirm, the scheduled transaction is updated instead of a new one being created: `paid = true`, `paidDate` and amount from the statement, account = import account, `externalId` and `importSource` set; its category is kept unless the user changed the item's category. Re-importing the same file creates nothing (IMP-006 dedup via `externalId`).
@@ -201,3 +202,11 @@ The success message reports created, matched, already imported, and skipped coun
 #### Scenario: summary
 - **Given** an import with 30 new, 2 matched, 5 already imported, 1 unselected
 - **Then** the message states 30 imported, 2 matched, 5 already imported, 1 skipped
+
+### IMP-020: Memo is the description
+Imported transactions store the statement memo (checking) or title (card bill) as `description`, and leave `notes` empty. A matched scheduled item (IMP-015) keeps its own description.
+
+#### Scenario: card purchase
+- **Given** card line `2026-09-03,Padaria,25.90`
+- **When** it is imported
+- **Then** the transaction's description is "Padaria" and notes are empty

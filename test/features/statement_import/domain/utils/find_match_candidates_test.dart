@@ -26,6 +26,7 @@ TransactionEntity scheduled(
   TransactionType type = TransactionType.expense,
   bool paid = false,
   bool isRecurring = false,
+  TransactionFrequency frequency = TransactionFrequency.none,
 }) => TransactionEntity(
   id: id,
   userId: 'user-1',
@@ -33,6 +34,7 @@ TransactionEntity scheduled(
   amount: amount,
   paid: paid,
   isRecurring: isRecurring,
+  frequency: frequency,
   dueDate: due,
   createdAt: DateTime(2026, 1, 1),
 );
@@ -93,12 +95,61 @@ void main() {
       );
     });
 
-    test('recurring template, paid, income and no-due-date are excluded', () {
+    test('IMP-014: an unpaid monthly or yearly template is a candidate', () {
+      final due = DateTime(2026, 9, 10);
+      final result = find(
+        {0: line(DateTime(2026, 9, 10), -2000)},
+        [
+          scheduled(
+            'rent',
+            due,
+            2000,
+            isRecurring: true,
+            frequency: TransactionFrequency.monthly,
+          ),
+          scheduled(
+            'ipva',
+            due,
+            2000,
+            isRecurring: true,
+            frequency: TransactionFrequency.yearly,
+          ),
+        ],
+      );
+      // Both are as close; the monthly one is listed first as the first
+      // scheduled item of the same distance.
+      expect(result[0], unorderedEquals(['rent', 'ipva']));
+    });
+
+    test('IMP-014: weekly and bi-weekly templates are excluded', () {
       final due = DateTime(2026, 9, 10);
       final result = find(
         {0: line(DateTime(2026, 9, 10), -100)},
         [
-          scheduled('template', due, 100, isRecurring: true),
+          scheduled(
+            'weekly',
+            due,
+            100,
+            isRecurring: true,
+            frequency: TransactionFrequency.weekly,
+          ),
+          scheduled(
+            'bi-weekly',
+            due,
+            100,
+            isRecurring: true,
+            frequency: TransactionFrequency.biWeekly,
+          ),
+        ],
+      );
+      expect(result[0], isEmpty);
+    });
+
+    test('paid, income and no-due-date items are excluded', () {
+      final due = DateTime(2026, 9, 10);
+      final result = find(
+        {0: line(DateTime(2026, 9, 10), -100)},
+        [
           scheduled('paid', due, 100, paid: true),
           scheduled('income', due, 100, type: TransactionType.income),
           TransactionEntity(

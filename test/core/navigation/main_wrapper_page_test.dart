@@ -119,7 +119,10 @@ void main() {
     });
   }
 
-  Widget buildTestableWidget({required bool biometricsEnabled}) {
+  Widget buildTestableWidget({
+    required bool biometricsEnabled,
+    List<StatefulShellBranch>? branches,
+  }) {
     when(
       () => mockSettingsBloc.state,
     ).thenReturn(SettingsState(isBiometricsEnabled: biometricsEnabled));
@@ -131,16 +134,18 @@ void main() {
         StatefulShellRoute.indexedStack(
           builder: (context, state, navigationShell) =>
               MainWrapperPage(navigationShell: navigationShell),
-          branches: [
-            StatefulShellBranch(
-              routes: [
-                GoRoute(
-                  path: '/home',
-                  builder: (context, state) => const Text('Home'),
+          branches:
+              branches ??
+              [
+                StatefulShellBranch(
+                  routes: [
+                    GoRoute(
+                      path: '/home',
+                      builder: (context, state) => const Text('Home'),
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ],
         ),
         GoRoute(
           path: '/transactions/import',
@@ -422,6 +427,101 @@ void main() {
     );
   });
 
+  group('tabs (NAV-001, NAV-002)', () {
+    List<StatefulShellBranch> tabBranches() => [
+      for (final tab in ['home', 'transactions', 'schedule', 'settings'])
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/$tab',
+              builder: (context, state) => _TabProbe(name: tab),
+            ),
+          ],
+        ),
+    ];
+
+    Future<void> pumpTabs(WidgetTester tester) async {
+      setupTestWindow(tester);
+      await tester.pumpWidget(
+        buildTestableWidget(biometricsEnabled: false, branches: tabBranches()),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('NAV-001: the bar offers four tabs and the central +', (
+      tester,
+    ) async {
+      await pumpTabs(tester);
+
+      // The selected tab shows its label; the others show only icons.
+      expect(find.text('Home'), findsWidgets);
+      expect(find.bySemanticsLabel('Transactions'), findsOneWidget);
+      expect(find.bySemanticsLabel('Schedule'), findsOneWidget);
+      expect(find.bySemanticsLabel('Settings'), findsOneWidget);
+      expect(find.bySemanticsLabel('Add'), findsOneWidget);
+      expect(find.byIcon(Icons.add_rounded), findsOneWidget);
+      expect(find.text('probe home'), findsOneWidget);
+    });
+
+    testWidgets('NAV-001: a tab keeps its state when switching', (
+      tester,
+    ) async {
+      await pumpTabs(tester);
+
+      await tester.tap(find.bySemanticsLabel('Transactions'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Food');
+      await tester.pump();
+
+      await tester.tap(find.bySemanticsLabel('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('probe settings'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Transactions'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Food'), findsOneWidget);
+    });
+
+    testWidgets('NAV-002: + opens the sheet and keeps the current tab', (
+      tester,
+    ) async {
+      await pumpTabs(tester);
+      await tester.tap(find.bySemanticsLabel('Schedule'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Import statement'), findsOneWidget);
+      expect(find.text('Add manually'), findsOneWidget);
+      // Import comes first.
+      expect(
+        tester.getTopLeft(find.text('Import statement')).dy,
+        lessThan(tester.getTopLeft(find.text('Add manually')).dy),
+      );
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Import statement'), findsNothing);
+      expect(find.text('probe schedule'), findsOneWidget);
+    });
+
+    testWidgets('NAV-002: Import statement opens the import screen', (
+      tester,
+    ) async {
+      await pumpTabs(tester);
+
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Import statement'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Import page null'), findsOneWidget);
+    });
+  });
+
   group('pending import (IMP-017, SCH-001)', () {
     const file = PickedStatementFile(fileName: 'nubank.ofx', content: 'x');
 
@@ -497,4 +597,21 @@ void main() {
       expect(find.text('Import page nubank.ofx'), findsOneWidget);
     });
   });
+}
+
+/// A tab body with its own state, to prove tabs are kept alive.
+class _TabProbe extends StatelessWidget {
+  final String name;
+
+  const _TabProbe({required this.name});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text('probe $name'),
+        if (name == 'transactions') const TextField(),
+      ],
+    );
+  }
 }

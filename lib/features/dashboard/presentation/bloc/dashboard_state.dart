@@ -15,12 +15,11 @@ class DashboardLoading extends DashboardState {}
 
 class DashboardLoaded extends DashboardState {
   final DashboardSummary summary;
-  final List<String> selectedAccountIds;
 
-  const DashboardLoaded(this.summary, {this.selectedAccountIds = const []});
+  const DashboardLoaded(this.summary);
 
   @override
-  List<Object?> get props => [summary, selectedAccountIds];
+  List<Object?> get props => [summary];
 }
 
 class DashboardError extends DashboardState {

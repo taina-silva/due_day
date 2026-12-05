@@ -46,5 +46,8 @@ class AppConstants {
   }
 
   // UI fixed constants
+  /// Minimum size of any touch target.
+  static const double minTouchTarget = 44;
+
   static double get bottomNavHeight => 72.height;
 }

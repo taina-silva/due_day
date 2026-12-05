@@ -7,12 +7,16 @@ import 'package:due_day/core/utils/extensions/num_extension.dart';
 import 'package:flutter/material.dart';
 
 class FloatingBottomNav extends StatelessWidget {
+  /// Selected tab, 0…3 (Home, Transactions, Schedule, Settings). The central
+  /// "+" is an action, never a tab (NAV-002).
   final int currentIndex;
-  final Function(int) onTap;
+  final ValueChanged<int> onTap;
+  final VoidCallback onAddTap;
 
   const FloatingBottomNav({
     required this.currentIndex,
     required this.onTap,
+    required this.onAddTap,
     super.key,
   });
 
@@ -61,23 +65,24 @@ class FloatingBottomNav extends StatelessWidget {
                   onTap: () => onTap(0),
                 ),
                 _NavItem(
-                  icon: Icons.add_circle_outline_rounded,
-                  activeIcon: Icons.add_circle_rounded,
-                  label: l10n.navAdd,
+                  icon: Icons.receipt_long_outlined,
+                  activeIcon: Icons.receipt_long_rounded,
+                  label: l10n.navTrans,
                   isSelected: currentIndex == 1,
                   onTap: () => onTap(1),
                 ),
+                _AddButton(label: l10n.navAdd, onTap: onAddTap),
                 _NavItem(
-                  icon: Icons.account_balance_wallet_outlined,
-                  activeIcon: Icons.account_balance_wallet_rounded,
-                  label: l10n.navAccount,
+                  icon: Icons.event_outlined,
+                  activeIcon: Icons.event_rounded,
+                  label: l10n.navSchedule,
                   isSelected: currentIndex == 2,
                   onTap: () => onTap(2),
                 ),
                 _NavItem(
-                  icon: Icons.grid_view_outlined,
-                  activeIcon: Icons.grid_view_rounded,
-                  label: l10n.navCategory,
+                  icon: Icons.settings_outlined,
+                  activeIcon: Icons.settings_rounded,
+                  label: l10n.navSettings,
                   isSelected: currentIndex == 3,
                   onTap: () => onTap(3),
                 ),
@@ -117,40 +122,101 @@ class _NavItem extends StatelessWidget {
         ? colors.resource.primary
         : colors.resource.secondary;
 
-    return GestureDetector(
+    final item = Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      excludeSemantics: true,
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(
-          horizontal: spacing.medium.width,
-          vertical: spacing.smallMedium.height,
-        ),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? colors.resource.primaryWith15Opacity
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(radius.circle),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isSelected ? activeIcon : icon,
-              color: color,
-              size: size.iconMedium,
-            ),
-            if (isSelected) ...[
-              SizedBox(width: spacing.smallMedium.width),
-              Text(
-                label,
-                style: typography.label.medium.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                ),
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: AppConstants.minTouchTarget.scale,
+            minHeight: AppConstants.minTouchTarget.scale,
+          ),
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: EdgeInsets.symmetric(
+                horizontal: spacing.medium.width,
+                vertical: spacing.smallMedium.height,
               ),
-            ],
-          ],
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? colors.resource.primaryWith15Opacity
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(radius.circle),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isSelected ? activeIcon : icon,
+                    color: color,
+                    size: size.iconMedium,
+                  ),
+                  if (isSelected) ...[
+                    SizedBox(width: spacing.smallMedium.width),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: typography.label.medium.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Only the selected tab carries a label, so only it may shrink; the
+    // other tabs keep their icon-sized touch target.
+    return isSelected ? Flexible(child: item) : item;
+  }
+}
+
+/// The central "+" (NAV-002): opens the add sheet, never becomes selected.
+class _AddButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _AddButton({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final size = context.sizes;
+
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          width: AppConstants.minTouchTarget.scale,
+          height: AppConstants.minTouchTarget.scale,
+          decoration: BoxDecoration(
+            color: colors.resource.primary,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.add_rounded,
+            color: Theme.of(context).colorScheme.onPrimary,
+            size: size.iconMedium,
+          ),
         ),
       ),
     );

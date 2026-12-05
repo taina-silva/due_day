@@ -56,8 +56,9 @@ Fixed document ids: system categories `system_investment` (`kind: investment`) a
 | `dueDate` / `paidDate` | Timestamp? | |
 | `paid`, `isRecurring` | Boolean | |
 | `frequency` | String? | `none`, `weekly`, `biWeekly`, `monthly`, `yearly` |
-| `parentRecurringId` | String? | Recurring template id |
-| `notes` | String? | Statement memo on imports |
+| `parentRecurringId` | String? | Recurring template id. A template (`isRecurring`, no parent) is also its series' first occurrence; `SyncRecurringTransactions` writes the missing monthly/yearly occurrences in one batch, always `paid: false` with no `paidDate` (TRX-014) |
+| `description` | String? | What the item is (TRX-013). Imports store the statement memo here. Old documents don't have it: the UI falls back to `notes`, then the category name (`TransactionEntity.displayName`) |
+| `notes` | String? | Optional free text ("More options" in the form). Legacy imports kept the memo here |
 | `externalId` | String? | Import dedup key: `rawIdentifier\|amountInCents` (OFX, checking CSV) or `card\|rawDate\|title\|amountInCents\|occurrence` (card bill CSV) |
 | `importSource` | String? | `ofx`, `csv`, or null (manual) |
 | `createdAt` | Timestamp | When written, **not** when the money moved. Month grouping uses `paidDate ?? dueDate ?? createdAt` |

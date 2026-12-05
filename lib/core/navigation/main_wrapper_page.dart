@@ -2,6 +2,7 @@ import 'package:due_day/core/design_system/components/navbar/floating_bottom_nav
 import 'package:due_day/core/injection/injection_container.dart';
 import 'package:due_day/core/l10n/app_localizations.dart';
 import 'package:due_day/core/l10n/l10n_resolver.dart';
+import 'package:due_day/core/navigation/add_action_sheet.dart';
 import 'package:due_day/core/navigation/biometric_lock_overlay.dart';
 import 'package:due_day/core/navigation/pending_import_coordinator.dart';
 import 'package:due_day/core/services/security_service.dart';
@@ -52,7 +53,10 @@ class _MainWrapperPageState extends State<MainWrapperPage>
     context.read<CategoryLoadBloc>().add(
       LoadCategories(defaultNames: l10n.defaultCategoryNames),
     );
-    context.read<TransactionLoadBloc>().add(const LoadTransactions());
+    context.read<TransactionLoadBloc>()
+      ..add(const LoadTransactions())
+      // Missing occurrences of recurring bills, once per session (TRX-014).
+      ..add(SyncRecurringTransactionsRequested());
     context.read<NotificationsLoadBloc>().add(LoadNotifications());
 
     _checkInitialLock();
@@ -193,6 +197,7 @@ class _MainWrapperPageState extends State<MainWrapperPage>
                 bottom: 0,
                 child: FloatingBottomNav(
                   currentIndex: widget.navigationShell.currentIndex,
+                  onAddTap: () => showAddActionSheet(context),
                   onTap: (index) {
                     widget.navigationShell.goBranch(
                       index,

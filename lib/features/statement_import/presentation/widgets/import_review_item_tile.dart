@@ -131,9 +131,7 @@ class ImportReviewItemTile extends StatelessWidget {
     final label = matched == null
         ? l10n.statementImportMatchNone
         : l10n.statementImportMatchPays(
-            matched.notes?.isNotEmpty == true
-                ? matched.notes!
-                : l10n.defaultTransaction,
+            matched.displayName() ?? l10n.defaultTransaction,
             matched.dueDate == null
                 ? ''
                 : DateFormat.yMd(context.localeString).format(matched.dueDate!),

@@ -69,9 +69,7 @@ class ImportMatchBottomSheet extends StatelessWidget {
                         color: colors.resource.primary,
                       ),
                       title: Text(
-                        candidate.notes?.isNotEmpty == true
-                            ? candidate.notes!
-                            : l10n.defaultTransaction,
+                        candidate.displayName() ?? l10n.defaultTransaction,
                         style: typography.body.large,
                       ),
                       subtitle: Text(

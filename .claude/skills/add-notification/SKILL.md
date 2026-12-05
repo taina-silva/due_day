@@ -9,16 +9,22 @@ How it works: [notifications.md](../../docs/notifications.md). All titles and bo
 
 ## OS reminder
 
+Bill and card reminders are planned by `RemindersBloc`, which recomputes them whenever the data, the language, or the push switch changes: don't schedule them from a screen. To add a new kind, extend the plan there:
+
 ```dart
-await sl<NotificationService>().scheduleTransactionReminder(
-  id: transaction.id.hashCode,
+await notificationService.scheduleReminder(
+  id: NotificationService.billReminderId('${transaction.id}:dueToday'), // stable
   title: l10n.reminderTitle,
-  body: l10n.reminderBody(description, amount),
-  scheduledDate: dueDate.subtract(const Duration(days: 1)),
+  body: l10n.reminderBody(name, amount),
+  scheduledDate: DateTime(due.year, due.month, due.day, 9),
+  channelName: l10n.billReminderChannelName,
+  channelDescription: l10n.billReminderChannelDescription,
 );
 ```
 
-To cancel bill reminders, use `cancelBillReminders()` and reschedule what's still pending. Specific ids aren't tracked. Never cancel everything: the weekly import reminder (fixed id `NotificationService.importReminderId`) must stay. For a recurring reminder with its own on/off preference, follow `ScheduleImportReminder` / `ImportReminderSettings` and [notifications.md](../../docs/notifications.md).
+- **Ids** come from `billReminderId(key)` / `cardReminderId(key)`: the same key always gives the same id, in its own range, away from the weekly id.
+- **Channel** name and description are localized; `ensureBillChannel` renames the channel on a language change.
+- **Cancelling:** `cancelBillReminders()` cancels everything except the weekly import reminder (fixed id `NotificationService.importReminderId`); `RemindersBloc` then schedules what is still pending. Never cancel everything. For a recurring reminder with its own on/off preference, follow `ScheduleImportReminder` / `ImportReminderSettings` and [notifications.md](../../docs/notifications.md).
 
 ## Inbox entry (Hive)
 

@@ -98,12 +98,6 @@ abstract class AppLocalizations {
     Locale('pt'),
   ];
 
-  /// No description provided for @dashboardGreeting.
-  ///
-  /// In pt, this message translates to:
-  /// **'Olá, {name}'**
-  String dashboardGreeting(String name);
-
   /// No description provided for @dashboardMonthlySummary.
   ///
   /// In pt, this message translates to:
@@ -125,25 +119,25 @@ abstract class AppLocalizations {
   /// No description provided for @dashboardNoUpcomingDues.
   ///
   /// In pt, this message translates to:
-  /// **'Nenhuma conta a vencer próxima.'**
+  /// **'Nada vence nos próximos 10 dias'**
   String get dashboardNoUpcomingDues;
 
   /// No description provided for @dashboardDueToday.
   ///
   /// In pt, this message translates to:
-  /// **'Vence hoje'**
+  /// **'Hoje'**
   String get dashboardDueToday;
 
   /// No description provided for @dashboardDueTomorrow.
   ///
   /// In pt, this message translates to:
-  /// **'Vence amanhã'**
+  /// **'Amanhã'**
   String get dashboardDueTomorrow;
 
   /// No description provided for @dashboardDueInDays.
   ///
   /// In pt, this message translates to:
-  /// **'Vence em {days} dias'**
+  /// **'Em {days} dias'**
   String dashboardDueInDays(int days);
 
   /// No description provided for @dashboardCategorySpending.
@@ -151,30 +145,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Gastos por Categoria'**
   String get dashboardCategorySpending;
-
-  /// No description provided for @dashboardFinancialInsights.
-  ///
-  /// In pt, this message translates to:
-  /// **'Insights Financeiros'**
-  String get dashboardFinancialInsights;
-
-  /// No description provided for @dashboardInsightHealthy.
-  ///
-  /// In pt, this message translates to:
-  /// **'Suas finanças estão saudáveis este mês!'**
-  String get dashboardInsightHealthy;
-
-  /// No description provided for @dashboardInsightWarning.
-  ///
-  /// In pt, this message translates to:
-  /// **'Atenção aos gastos em {category}.'**
-  String dashboardInsightWarning(String category);
-
-  /// No description provided for @dashboardInsightBudget.
-  ///
-  /// In pt, this message translates to:
-  /// **'Você já utilizou {percent}% do seu orçamento mensal.'**
-  String dashboardInsightBudget(int percent);
 
   /// No description provided for @defaultTransaction.
   ///
@@ -319,18 +289,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Transações'**
   String get navTrans;
-
-  /// No description provided for @navAccount.
-  ///
-  /// In pt, this message translates to:
-  /// **'Contas'**
-  String get navAccount;
-
-  /// No description provided for @navCategory.
-  ///
-  /// In pt, this message translates to:
-  /// **'Categorias'**
-  String get navCategory;
 
   /// No description provided for @accountsTitle.
   ///
@@ -559,12 +517,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Salvar Categoria'**
   String get categoriesSave;
-
-  /// No description provided for @profileTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Perfil e Configurações'**
-  String get profileTitle;
 
   /// No description provided for @profilePremiumMember.
   ///
@@ -890,18 +842,6 @@ abstract class AppLocalizations {
   /// **'Há {count} dia(s)'**
   String notifDaysAgoCount(int count);
 
-  /// No description provided for @transactionsTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Transações'**
-  String get transactionsTitle;
-
-  /// No description provided for @transactionsFilterAll.
-  ///
-  /// In pt, this message translates to:
-  /// **'Todas'**
-  String get transactionsFilterAll;
-
   /// No description provided for @transactionsFilterIncome.
   ///
   /// In pt, this message translates to:
@@ -1022,12 +962,6 @@ abstract class AppLocalizations {
   /// **'STATUS DE PAGAMENTO'**
   String get transactionsPaidStatus;
 
-  /// No description provided for @transactionsPaidLabel.
-  ///
-  /// In pt, this message translates to:
-  /// **'PAGA / RECEBIDA'**
-  String get transactionsPaidLabel;
-
   /// No description provided for @transactionsFrequencyWeekly.
   ///
   /// In pt, this message translates to:
@@ -1051,24 +985,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'ANUAL'**
   String get transactionsFrequencyYearly;
-
-  /// No description provided for @transactionsRecurringLabel.
-  ///
-  /// In pt, this message translates to:
-  /// **'TRANSAÇÃO RECORRENTE'**
-  String get transactionsRecurringLabel;
-
-  /// No description provided for @transactionsHistory.
-  ///
-  /// In pt, this message translates to:
-  /// **'Histórico'**
-  String get transactionsHistory;
-
-  /// No description provided for @transactionsSchedule.
-  ///
-  /// In pt, this message translates to:
-  /// **'Agenda'**
-  String get transactionsSchedule;
 
   /// No description provided for @transactionsTypeExpense.
   ///
@@ -1111,6 +1027,114 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Selecionar Conta'**
   String get transactionsSelectAccount;
+
+  /// No description provided for @transactionsNoCategory.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem categoria'**
+  String get transactionsNoCategory;
+
+  /// No description provided for @transactionsNoAccount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem conta'**
+  String get transactionsNoAccount;
+
+  /// No description provided for @transactionsDescriptionLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'DESCRIÇÃO'**
+  String get transactionsDescriptionLabel;
+
+  /// No description provided for @transactionsDescriptionHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Do que foi? ex.: Padaria'**
+  String get transactionsDescriptionHint;
+
+  /// No description provided for @transactionsDescriptionRequired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe uma descrição'**
+  String get transactionsDescriptionRequired;
+
+  /// No description provided for @transactionsAmountRequired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe um valor'**
+  String get transactionsAmountRequired;
+
+  /// No description provided for @transactionsAccountLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'CONTA'**
+  String get transactionsAccountLabel;
+
+  /// No description provided for @transactionsRepeat.
+  ///
+  /// In pt, this message translates to:
+  /// **'REPETIR'**
+  String get transactionsRepeat;
+
+  /// No description provided for @transactionsRepeatNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não repete'**
+  String get transactionsRepeatNone;
+
+  /// No description provided for @transactionsRepeatMonthly.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mensal'**
+  String get transactionsRepeatMonthly;
+
+  /// No description provided for @transactionsRepeatYearly.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anual'**
+  String get transactionsRepeatYearly;
+
+  /// No description provided for @transactionsMoreOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais opções'**
+  String get transactionsMoreOptions;
+
+  /// No description provided for @billReminderChannelName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lembretes de contas'**
+  String get billReminderChannelName;
+
+  /// No description provided for @billReminderChannelDescription.
+  ///
+  /// In pt, this message translates to:
+  /// **'Avisos antes do vencimento das suas contas e faturas'**
+  String get billReminderChannelDescription;
+
+  /// No description provided for @cardBillReminderTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fatura do cartão perto de vencer'**
+  String get cardBillReminderTitle;
+
+  /// No description provided for @cardBillReminderBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'{account}: fatura vence em {date}'**
+  String cardBillReminderBody(String account, String date);
+
+  /// No description provided for @cardBillReminderTodayTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fatura do cartão vence hoje'**
+  String get cardBillReminderTodayTitle;
+
+  /// No description provided for @cardBillReminderTodayBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'{account}: fatura vence hoje'**
+  String cardBillReminderTodayBody(String account);
 
   /// No description provided for @transactionsEditTransaction.
   ///
@@ -1183,12 +1207,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Importar Extrato'**
   String get statementImportTitle;
-
-  /// No description provided for @statementImportEntryTooltip.
-  ///
-  /// In pt, this message translates to:
-  /// **'Importar extrato'**
-  String get statementImportEntryTooltip;
 
   /// No description provided for @statementImportIntroTitle.
   ///
@@ -1315,21 +1333,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Sua transação \'{description}\' de {amount} vence amanhã.'**
   String transactionsNotificationDueTomorrowBody(
-    String description,
-    String amount,
-  );
-
-  /// No description provided for @transactionsNotificationRecurringDebitedTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Conta recorrente debitada'**
-  String get transactionsNotificationRecurringDebitedTitle;
-
-  /// No description provided for @transactionsNotificationRecurringDebitedBody.
-  ///
-  /// In pt, this message translates to:
-  /// **'O débito recorrente \'{description}\' de {amount} foi debitado e pago automaticamente.'**
-  String transactionsNotificationRecurringDebitedBody(
     String description,
     String amount,
   );
@@ -1508,41 +1511,11 @@ abstract class AppLocalizations {
   /// **'Período'**
   String get period;
 
-  /// No description provided for @apply.
-  ///
-  /// In pt, this message translates to:
-  /// **'Aplicar'**
-  String get apply;
-
   /// No description provided for @transactionsFrequencyNone.
   ///
   /// In pt, this message translates to:
   /// **'ÚNICA'**
   String get transactionsFrequencyNone;
-
-  /// No description provided for @dateThisWeek.
-  ///
-  /// In pt, this message translates to:
-  /// **'Esta Semana'**
-  String get dateThisWeek;
-
-  /// No description provided for @dateThisMonth.
-  ///
-  /// In pt, this message translates to:
-  /// **'Este Mês'**
-  String get dateThisMonth;
-
-  /// No description provided for @dateLastMonth.
-  ///
-  /// In pt, this message translates to:
-  /// **'Mês Passado'**
-  String get dateLastMonth;
-
-  /// No description provided for @dateCustom.
-  ///
-  /// In pt, this message translates to:
-  /// **'Personalizado'**
-  String get dateCustom;
 
   /// No description provided for @commonAdd.
   ///
@@ -1748,12 +1721,6 @@ abstract class AppLocalizations {
   /// **'Próximo mês'**
   String get dashboardNextMonth;
 
-  /// No description provided for @dashboardSpent.
-  ///
-  /// In pt, this message translates to:
-  /// **'Gasto'**
-  String get dashboardSpent;
-
   /// No description provided for @dashboardInvested.
   ///
   /// In pt, this message translates to:
@@ -1873,6 +1840,138 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Lembra você, todo domingo à noite, de importar seu extrato'**
   String get importReminderChannelDescription;
+
+  /// No description provided for @navSchedule.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agenda'**
+  String get navSchedule;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ajustes'**
+  String get navSettings;
+
+  /// No description provided for @addActionImport.
+  ///
+  /// In pt, this message translates to:
+  /// **'Importar extrato'**
+  String get addActionImport;
+
+  /// No description provided for @addActionManual.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar manualmente'**
+  String get addActionManual;
+
+  /// No description provided for @dashboardSpentIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gasto em {month}'**
+  String dashboardSpentIn(String month);
+
+  /// No description provided for @dashboardVsUp.
+  ///
+  /// In pt, this message translates to:
+  /// **'↑ {percent}% vs {month}'**
+  String dashboardVsUp(int percent, String month);
+
+  /// No description provided for @dashboardVsDown.
+  ///
+  /// In pt, this message translates to:
+  /// **'↓ {percent}% vs {month}'**
+  String dashboardVsDown(int percent, String month);
+
+  /// No description provided for @dashboardVsSame.
+  ///
+  /// In pt, this message translates to:
+  /// **'Igual a {month}'**
+  String dashboardVsSame(String month);
+
+  /// No description provided for @dashboardPlanned.
+  ///
+  /// In pt, this message translates to:
+  /// **'Previsto até o fim do mês: {amount}'**
+  String dashboardPlanned(String amount);
+
+  /// No description provided for @dashboardPlannedWithBills.
+  ///
+  /// In pt, this message translates to:
+  /// **'Previsto até o fim do mês: {amount} (+ {pending} em {count, plural, one{1 conta} other{{count} contas}})'**
+  String dashboardPlannedWithBills(String amount, String pending, int count);
+
+  /// No description provided for @dashboardUncategorizedCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, one{{count} sem categoria} other{{count} sem categoria}}'**
+  String dashboardUncategorizedCount(int count);
+
+  /// No description provided for @dashboardManageCategories.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gerenciar categorias'**
+  String get dashboardManageCategories;
+
+  /// No description provided for @dashboardDueOverdue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atrasada'**
+  String get dashboardDueOverdue;
+
+  /// No description provided for @categoryDetailEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar categoria'**
+  String get categoryDetailEdit;
+
+  /// No description provided for @transactionsAllMonths.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todos os meses'**
+  String get transactionsAllMonths;
+
+  /// No description provided for @transactionsFilterAccount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conta'**
+  String get transactionsFilterAccount;
+
+  /// No description provided for @transactionsAllAccounts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas as contas'**
+  String get transactionsAllAccounts;
+
+  /// No description provided for @transactionsAllCategories.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas as categorias'**
+  String get transactionsAllCategories;
+
+  /// No description provided for @transactionsSearchHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar descrição'**
+  String get transactionsSearchHint;
+
+  /// No description provided for @transactionsClearFilters.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar filtros'**
+  String get transactionsClearFilters;
+
+  /// No description provided for @transactionsThisMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este mês'**
+  String get transactionsThisMonth;
+
+  /// No description provided for @navAccount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Contas'**
+  String get navAccount;
 }
 
 class _AppLocalizationsDelegate

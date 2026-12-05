@@ -1,5 +1,6 @@
 import 'package:due_day/core/l10n/app_localizations.dart';
 import 'package:due_day/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:due_day/features/transactions/domain/entities/transaction_filter.dart';
 import 'package:due_day/features/transactions/presentation/widgets/filter/transaction_filter_bar.dart';
 import 'package:due_day/features/transactions/presentation/widgets/form/transaction_type_selector.dart';
 import 'package:flutter/material.dart';
@@ -43,17 +44,17 @@ void main() {
     await tester.pumpWidget(
       wrap(
         TransactionFilterBar(
-          selectedType: null,
-          selectedCategoryId: null,
-          selectedFrequency: null,
-          startDate: null,
-          endDate: null,
-          categories: const [],
+          filter: const TransactionFilter(),
+          isFiltered: false,
+          categoryLabel: null,
+          accountLabel: null,
+          searchController: TextEditingController(),
+          onMonthChanged: (_) {},
           onTypeChanged: (_) {},
           onCategoryTap: () {},
-          onFrequencyTap: () {},
-          onDateTap: () {},
-          onOpenAdvancedFilters: () {},
+          onAccountTap: () {},
+          onQueryChanged: (_) {},
+          onClear: () {},
         ),
       ),
     );

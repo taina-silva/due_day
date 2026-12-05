@@ -29,28 +29,21 @@ class TransactionItem extends StatelessWidget {
 
     final isExpense = transaction.type == TransactionType.expense;
     final categoryName = l10n.categoryDisplayNameOrNull(category);
-    final noteText = transaction.notes;
+    final typeLabel = isExpense
+        ? l10n.transactionsFilterExpense
+        : l10n.transactionsFilterIncome;
 
+    // The title is the display name (TRX-013); the category goes under it,
+    // or the type when there is none.
     final String title;
     final String subtitle;
-
-    if (categoryName != null) {
-      title = categoryName;
-      subtitle = noteText?.isNotEmpty == true
-          ? noteText!
-          : (isExpense
-                ? l10n.transactionsFilterExpense
-                : l10n.transactionsFilterIncome);
-    } else if (noteText != null && noteText.isNotEmpty) {
-      title = noteText;
-      subtitle = isExpense
-          ? l10n.transactionsFilterExpense
-          : l10n.transactionsFilterIncome;
+    final text = transaction.displayName();
+    if (text != null) {
+      title = text;
+      subtitle = categoryName ?? typeLabel;
     } else {
-      title = l10n.defaultTransaction;
-      subtitle = isExpense
-          ? l10n.transactionsFilterExpense
-          : l10n.transactionsFilterIncome;
+      title = categoryName ?? l10n.defaultTransaction;
+      subtitle = typeLabel;
     }
 
     // Determine icon and color

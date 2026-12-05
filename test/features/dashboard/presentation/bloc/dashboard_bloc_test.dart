@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:due_day/core/errors/failures.dart';
+import 'package:due_day/features/categories/domain/entities/category_entity.dart';
 import 'package:due_day/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import 'package:due_day/features/dashboard/presentation/bloc/dashboard_event.dart';
 import 'package:due_day/features/dashboard/presentation/bloc/dashboard_state.dart';
@@ -11,7 +14,6 @@ import '../../helpers/dashboard_test_helpers.dart';
 
 void main() {
   late MockGetDashboardSummary mockGetDashboardSummary;
-  late MockGetAccounts mockGetAccounts;
   late MockGetTransactions mockGetTransactions;
   late MockGetCategories mockGetCategories;
   late DashboardBloc dashboardBloc;
@@ -24,13 +26,11 @@ void main() {
 
   setUp(() {
     mockGetDashboardSummary = MockGetDashboardSummary();
-    mockGetAccounts = MockGetAccounts();
     mockGetTransactions = MockGetTransactions();
     mockGetCategories = MockGetCategories();
 
     dashboardBloc = DashboardBloc(
       getDashboardSummary: mockGetDashboardSummary,
-      getAccounts: mockGetAccounts,
       getTransactions: mockGetTransactions,
       getCategories: mockGetCategories,
       now: () => tNow,
@@ -42,9 +42,6 @@ void main() {
   });
 
   void stubStreams() {
-    when(
-      () => mockGetAccounts(),
-    ).thenAnswer((_) => Stream.value(Right([tAccount1, tAccount2])));
     when(() => mockGetTransactions()).thenAnswer(
       (_) => Stream.value(Right([tIncomeTx, tExpenseTx, tUnpaidExpenseTx])),
     );
@@ -54,9 +51,9 @@ void main() {
     when(
       () => mockGetDashboardSummary(
         month: any(named: 'month'),
+        today: any(named: 'today'),
         transactions: any(named: 'transactions'),
         categories: any(named: 'categories'),
-        now: any(named: 'now'),
       ),
     ).thenReturn(tDashboardSummary);
   }
@@ -74,36 +71,17 @@ void main() {
         return dashboardBloc;
       },
       act: (bloc) => bloc.add(const DashboardLoadRequested()),
-      expect: () => [
-        DashboardLoading(),
-        DashboardLoaded(tDashboardSummary, selectedAccountIds: const []),
-      ],
+      expect: () => [DashboardLoading(), DashboardLoaded(tDashboardSummary)],
       verify: (_) {
         verify(
           () => mockGetDashboardSummary(
             month: tJuly,
+            today: tNow,
             transactions: [tIncomeTx, tExpenseTx, tUnpaidExpenseTx],
             categories: [tCategory1],
-            now: tNow,
           ),
         ).called(1);
       },
-    );
-
-    blocTest<DashboardBloc, DashboardState>(
-      'emits [Loading, Error] when getAccounts fails',
-      build: () {
-        stubStreams();
-        when(() => mockGetAccounts()).thenAnswer(
-          (_) => Stream.value(const Left(ServerFailure('Accounts error'))),
-        );
-        return dashboardBloc;
-      },
-      act: (bloc) => bloc.add(const DashboardLoadRequested()),
-      expect: () => [
-        DashboardLoading(),
-        const DashboardError(ServerFailure('Accounts error')),
-      ],
     );
 
     blocTest<DashboardBloc, DashboardState>(
@@ -156,41 +134,52 @@ void main() {
         verify(
           () => mockGetDashboardSummary(
             month: tJune,
+            today: tNow,
             transactions: any(named: 'transactions'),
             categories: any(named: 'categories'),
-            now: any(named: 'now'),
           ),
         ).called(1);
       },
     );
   });
 
-  group('DashboardFilterAccountsRequested', () {
+  group('DSH-016: no account filter', () {
+    test('DSH-016: the bloc never listens to accounts', () {
+      // DashboardBloc takes no accounts use case; totals cover every account.
+      stubStreams();
+      dashboardBloc.add(const DashboardLoadRequested());
+
+      expect(dashboardBloc.selectedMonth, tJuly);
+    });
+  });
+
+  group('data updates', () {
     blocTest<DashboardBloc, DashboardState>(
-      'filters transactions by account and emits DashboardLoaded',
+      'a categories update recomputes the summary',
       build: () {
         stubStreams();
+        final categories =
+            StreamController<Either<Failure, List<CategoryEntity>>>();
+        when(() => mockGetCategories()).thenAnswer((_) => categories.stream);
+        addTearDown(categories.close);
+        categories.onListen = () => categories.add(Right([tCategory1]));
+        Future<void>.delayed(
+          const Duration(milliseconds: 20),
+          () => categories.add(const Right([])),
+        );
         return dashboardBloc;
       },
-      act: (bloc) async {
-        bloc.add(const DashboardLoadRequested());
-        await Future<void>.delayed(Duration.zero);
-        bloc.add(const DashboardFilterAccountsRequested(['acc-2']));
-      },
-      expect: () => [
-        DashboardLoading(),
-        DashboardLoaded(tDashboardSummary, selectedAccountIds: const []),
-        DashboardLoaded(tDashboardSummary, selectedAccountIds: const ['acc-2']),
-      ],
+      act: (bloc) => bloc.add(const DashboardLoadRequested()),
+      wait: const Duration(milliseconds: 50),
       verify: (_) {
         verify(
           () => mockGetDashboardSummary(
             month: tJuly,
-            transactions: const [],
-            categories: [tCategory1],
-            now: tNow,
+            today: tNow,
+            transactions: any(named: 'transactions'),
+            categories: any(named: 'categories'),
           ),
-        ).called(1);
+        ).called(2);
       },
     );
   });

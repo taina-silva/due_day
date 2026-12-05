@@ -47,6 +47,8 @@ class TransactionEntity extends Equatable {
   final bool paid;
   final bool isRecurring;
   final TransactionFrequency frequency;
+  final String?
+  description; // what the item is (TRX-013); legacy items may lack it
   final String? notes;
   final String? parentRecurringId;
   final DateTime createdAt;
@@ -68,6 +70,7 @@ class TransactionEntity extends Equatable {
     this.dueDate,
     this.paidDate,
     this.frequency = TransactionFrequency.none,
+    this.description,
     this.notes,
     this.parentRecurringId,
     this.externalId,
@@ -77,6 +80,31 @@ class TransactionEntity extends Equatable {
   /// The date the transaction belongs to (TRX-003): `paidDate`, else
   /// `dueDate`, else `createdAt`. Month grouping uses this date only.
   DateTime get effectiveDate => paidDate ?? dueDate ?? createdAt;
+
+  /// A recurring template, which is also the series' first occurrence
+  /// (TRX-014).
+  bool get isTemplate => isRecurring && parentRecurringId == null;
+
+  /// A template that creates occurrences: monthly or yearly (TRX-014).
+  bool get generatesOccurrences =>
+      isTemplate &&
+      (frequency == TransactionFrequency.monthly ||
+          frequency == TransactionFrequency.yearly);
+
+  /// A weekly / bi-weekly template from before `0004`: it still loads but
+  /// no longer generates occurrences, matches, or counts as a bill.
+  bool get isLegacyTemplate => isTemplate && !generatesOccurrences;
+
+  /// The text shown for this transaction (TRX-013): its description, else
+  /// its notes (legacy), else [categoryName]. Null when none is available,
+  /// so the UI can show its generic "Transaction" label.
+  String? displayName({String? categoryName}) {
+    for (final text in [description, notes, categoryName]) {
+      final trimmed = text?.trim();
+      if (trimmed != null && trimmed.isNotEmpty) return trimmed;
+    }
+    return null;
+  }
 
   TransactionEntity copyWith({
     String? id,
@@ -91,6 +119,7 @@ class TransactionEntity extends Equatable {
     bool? paid,
     bool? isRecurring,
     TransactionFrequency? frequency,
+    String? description,
     String? notes,
     String? parentRecurringId,
     DateTime? createdAt,
@@ -110,6 +139,7 @@ class TransactionEntity extends Equatable {
       paid: paid ?? this.paid,
       isRecurring: isRecurring ?? this.isRecurring,
       frequency: frequency ?? this.frequency,
+      description: description ?? this.description,
       notes: notes ?? this.notes,
       parentRecurringId: parentRecurringId ?? this.parentRecurringId,
       createdAt: createdAt ?? this.createdAt,
@@ -132,6 +162,7 @@ class TransactionEntity extends Equatable {
     paid,
     isRecurring,
     frequency,
+    description,
     notes,
     parentRecurringId,
     createdAt,
