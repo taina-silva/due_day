@@ -7,15 +7,17 @@ import 'package:due_day/features/auth/presentation/bloc/auth_state.dart';
 import 'package:due_day/features/auth/presentation/pages/login_page.dart';
 import 'package:due_day/features/auth/presentation/pages/signup_page.dart';
 import 'package:due_day/features/categories/presentation/pages/categories_page.dart';
+import 'package:due_day/features/dashboard/presentation/pages/category_detail_page.dart';
 import 'package:due_day/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:due_day/features/notifications/presentation/pages/notifications_page.dart';
-import 'package:due_day/features/profile/presentation/pages/profile_page.dart';
+import 'package:due_day/features/profile/presentation/pages/settings_page.dart';
 import 'package:due_day/features/schedule/presentation/pages/schedule_page.dart';
 // Pages
 import 'package:due_day/features/splash/presentation/pages/splash_page.dart';
+import 'package:due_day/features/statement_import/domain/entities/picked_statement_file.dart';
 import 'package:due_day/features/statement_import/presentation/pages/statement_import_page.dart';
+import 'package:due_day/features/transactions/domain/entities/transaction_filter.dart';
 import 'package:due_day/features/transactions/presentation/pages/transaction_history_page.dart';
-import 'package:due_day/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -25,12 +27,10 @@ final GlobalKey<NavigatorState> _shellNavigatorHome = GlobalKey<NavigatorState>(
 );
 final GlobalKey<NavigatorState> _shellNavigatorTrans =
     GlobalKey<NavigatorState>(debugLabel: 'trans');
-final GlobalKey<NavigatorState> _shellNavigatorAcc = GlobalKey<NavigatorState>(
-  debugLabel: 'acc',
-);
-final GlobalKey<NavigatorState> _shellNavigatorCat = GlobalKey<NavigatorState>(
-  debugLabel: 'cat',
-);
+final GlobalKey<NavigatorState> _shellNavigatorSchedule =
+    GlobalKey<NavigatorState>(debugLabel: 'schedule');
+final GlobalKey<NavigatorState> _shellNavigatorSettings =
+    GlobalKey<NavigatorState>(debugLabel: 'settings');
 
 /// Builds the app router wired to [authBloc] so redirects react to auth changes.
 GoRouter createAppRouter(AuthBloc authBloc) {
@@ -77,10 +77,8 @@ GoRouter createAppRouter(AuthBloc authBloc) {
       GoRoute(path: '/', builder: (context, state) => const SplashPage()),
       GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(path: '/signup', builder: (context, state) => const SignUpPage()),
-      GoRoute(
-        path: '/profile',
-        builder: (context, state) => const ProfilePage(),
-      ),
+      // The profile screen became the Settings tab (NAV-003).
+      GoRoute(path: '/profile', redirect: (context, state) => '/settings'),
       GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationsPage(),
@@ -92,7 +90,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
       // bottom action bar and muddying the account-picker modal.
       GoRoute(
         path: '/transactions/import',
-        builder: (context, state) => const StatementImportPage(),
+        builder: (context, state) => StatementImportPage(
+          initialFile: state.extra as PickedStatementFile?,
+        ),
       ),
 
       StatefulShellRoute.indexedStack(
@@ -107,51 +107,61 @@ GoRouter createAppRouter(AuthBloc authBloc) {
               GoRoute(
                 path: '/dashboard',
                 builder: (context, state) => const DashboardPage(),
-              ),
-            ],
-          ),
-
-          // Tab 1: Transactions
-          StatefulShellBranch(
-            navigatorKey: _shellNavigatorTrans,
-            routes: [
-              GoRoute(
-                path: '/transactions',
-                builder: (context, state) => const TransactionsPage(),
                 routes: [
                   GoRoute(
-                    path: 'history',
-                    builder: (context, state) => const TransactionHistoryPage(),
-                  ),
-                  GoRoute(
-                    path: 'schedule',
-                    builder: (context, state) => const SchedulePage(),
+                    path: 'category',
+                    builder: (context, state) => CategoryDetailPage(
+                      args: state.extra as CategoryDetailArgs,
+                    ),
                   ),
                 ],
               ),
             ],
           ),
 
-          // Tab 2: Accounts
+          // Tab 1: Transactions (history). Home can preset filters through
+          // `extra` (DSH-012).
           StatefulShellBranch(
-            navigatorKey: _shellNavigatorAcc,
+            navigatorKey: _shellNavigatorTrans,
             routes: [
               GoRoute(
-                path: '/accounts',
-                builder: (context, state) => const AccountsPage(),
+                path: '/transactions',
+                builder: (context, state) => TransactionHistoryPage(
+                  presetFilter: state.extra as TransactionFilter?,
+                ),
               ),
             ],
           ),
 
-          // Tab 3: Category
+          // Tab 2: Schedule
           StatefulShellBranch(
-            navigatorKey: _shellNavigatorCat,
+            navigatorKey: _shellNavigatorSchedule,
             routes: [
               GoRoute(
-                path: '/categories',
-                builder: (context, state) => CategoriesPage(
-                  isSelectionMode: state.extra as bool? ?? false,
-                ),
+                path: '/schedule',
+                builder: (context, state) => const SchedulePage(),
+              ),
+            ],
+          ),
+
+          // Tab 3: Settings, with Accounts and Categories as sub-pages
+          // (NAV-003).
+          StatefulShellBranch(
+            navigatorKey: _shellNavigatorSettings,
+            routes: [
+              GoRoute(
+                path: '/settings',
+                builder: (context, state) => const SettingsPage(),
+                routes: [
+                  GoRoute(
+                    path: 'accounts',
+                    builder: (context, state) => const AccountsPage(),
+                  ),
+                  GoRoute(
+                    path: 'categories',
+                    builder: (context, state) => const CategoriesPage(),
+                  ),
+                ],
               ),
             ],
           ),

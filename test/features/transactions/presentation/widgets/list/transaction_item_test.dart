@@ -28,6 +28,96 @@ void main() {
 
   group('TransactionItem Widget Tests', () {
     testWidgets(
+      'TRX-013: the description is the title, the category under it',
+      (tester) async {
+        setupTestWindow(tester);
+        final transaction = tTransactionEntity.copyWith(
+          description: 'Bakery',
+          notes: 'old note',
+        );
+
+        await tester.pumpWidget(
+          buildTestableWidget(
+            child: TransactionItem(
+              transaction: transaction,
+              category: tCategoryExpense,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Bakery'), findsOneWidget);
+        expect(find.text('Groceries'), findsOneWidget);
+        expect(find.text('old note'), findsNothing);
+      },
+    );
+
+    testWidgets('TRX-013: a legacy item shows its notes as the title', (
+      tester,
+    ) async {
+      setupTestWindow(tester);
+      final transaction = tTransactionEntity.copyWith(
+        notes: 'Compra no débito - PADARIA',
+      );
+
+      await tester.pumpWidget(
+        buildTestableWidget(child: TransactionItem(transaction: transaction)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Compra no débito - PADARIA'), findsOneWidget);
+    });
+
+    testWidgets('TRX-013: a legacy item without text shows its category', (
+      tester,
+    ) async {
+      setupTestWindow(tester);
+      final transaction = TransactionEntity(
+        id: 'tx',
+        userId: 'user-1',
+        type: TransactionType.expense,
+        amount: 10,
+        paid: true,
+        isRecurring: false,
+        createdAt: DateTime(2026, 7, 7),
+      );
+
+      await tester.pumpWidget(
+        buildTestableWidget(
+          child: TransactionItem(
+            transaction: transaction,
+            category: tCategoryExpense,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Groceries'), findsOneWidget);
+    });
+
+    testWidgets('TRX-013: with no text and no category it is a generic item', (
+      tester,
+    ) async {
+      setupTestWindow(tester);
+      final transaction = TransactionEntity(
+        id: 'tx',
+        userId: 'user-1',
+        type: TransactionType.expense,
+        amount: 10,
+        paid: true,
+        isRecurring: false,
+        createdAt: DateTime(2026, 7, 7),
+      );
+
+      await tester.pumpWidget(
+        buildTestableWidget(child: TransactionItem(transaction: transaction)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Transaction'), findsOneWidget);
+    });
+
+    testWidgets(
       'given an unpaid transaction when rendered then the Pending badge is shown',
       (tester) async {
         setupTestWindow(tester);

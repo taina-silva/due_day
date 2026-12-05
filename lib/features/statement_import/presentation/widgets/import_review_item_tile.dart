@@ -11,11 +11,13 @@ class ImportReviewItemTile extends StatelessWidget {
   final ImportReviewItem item;
   final VoidCallback? onToggleSelected;
   final VoidCallback? onTapCategory;
+  final VoidCallback? onTapMatch;
 
   const ImportReviewItemTile({
     required this.item,
     this.onToggleSelected,
     this.onTapCategory,
+    this.onTapMatch,
     super.key,
   });
 
@@ -96,6 +98,8 @@ class ImportReviewItemTile extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (item.matchCandidates.isNotEmpty)
+                      _buildMatchChip(context),
                   ],
                 ],
               ),
@@ -109,6 +113,66 @@ class ImportReviewItemTile extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// "Pays [bill] · [due date]" for a linked candidate, or a hint to link
+  /// one (IMP-015, IMP-016). Keeps a 44x44 touch target.
+  Widget _buildMatchChip(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final spacing = context.spacing;
+    final radius = context.radius;
+    final l10n = context.l10n;
+
+    final matched = item.matchedTransaction;
+    final label = matched == null
+        ? l10n.statementImportMatchNone
+        : l10n.statementImportMatchPays(
+            matched.displayName() ?? l10n.defaultTransaction,
+            matched.dueDate == null
+                ? ''
+                : DateFormat.yMd(context.localeString).format(matched.dueDate!),
+          );
+    final color = matched == null
+        ? colors.resource.secondary
+        : colors.resource.primary;
+
+    return InkWell(
+      key: const Key('import_match_chip'),
+      onTap: onTapMatch,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: 44.height, minWidth: 44.width),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.small.width,
+              vertical: 2.height,
+            ),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(radius.circle),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.link_rounded, size: 14.scale, color: color),
+                SizedBox(width: spacing.extraSmall.width),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: typography.label.small.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

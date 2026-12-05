@@ -7,7 +7,9 @@ import 'package:due_day/core/injection/profile_injection.dart';
 import 'package:due_day/core/injection/schedule_injection.dart';
 import 'package:due_day/core/injection/statement_import_injection.dart';
 import 'package:due_day/core/injection/transaction_injection.dart';
+import 'package:due_day/core/navigation/pending_import_coordinator.dart';
 import 'package:due_day/core/services/image_picker_service.dart';
+import 'package:due_day/core/services/incoming_file_service.dart';
 import 'package:due_day/core/services/notification_service.dart';
 import 'package:due_day/core/services/security_service.dart';
 import 'package:due_day/core/settings/settings_bloc.dart';
@@ -29,6 +31,9 @@ Future<void> init() async {
   await Hive.initFlutter();
   final notificationsBox = await Hive.openBox<Map>('notifications_box');
   sl.registerLazySingleton<Box<Map>>(() => notificationsBox);
+  // Preferences that live on the device only (weekly import reminder).
+  final settingsBox = await Hive.openBox<dynamic>('settings_box');
+  sl.registerLazySingleton<Box<dynamic>>(() => settingsBox);
 
   // --- Security ---
   sl.registerLazySingleton<FlutterSecureStorage>(
@@ -48,14 +53,36 @@ Future<void> init() async {
     () => ImagePickerServiceImpl(picker: ImagePicker(), observability: sl()),
   );
 
+  // Statement files opened or shared with the app, and notification taps
+  sl.registerLazySingleton<IncomingFileService>(
+    () => IncomingFileServiceImpl(observability: sl()),
+  );
+  sl.registerLazySingleton(
+    () => PendingImportCoordinator(
+      notificationService: sl(),
+      incomingFileService: sl(),
+    ),
+  );
+
   // Features
   initAuth();
 
   // Profile
   initProfile();
 
+  // Weekly import reminder (needed by SettingsBloc)
+  initImportReminder();
+
   sl.registerSingleton<SettingsBloc>(
-    SettingsBloc(updateUser: sl(), authBloc: sl(), securityService: sl()),
+    SettingsBloc(
+      updateUser: sl(),
+      authBloc: sl(),
+      securityService: sl(),
+      importReminderSettings: sl(),
+      scheduleImportReminder: sl(),
+      cancelImportReminder: sl(),
+      requestNotificationPermission: sl(),
+    ),
   );
 
   // Accounts

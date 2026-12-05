@@ -3,8 +3,8 @@ import 'package:due_day/core/errors/exceptions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 abstract class UserDataRemoteDataSource {
-  /// Deletes `accounts`, `categories`, and `transactions` under
-  /// `/users/{uid}` (SET-001). The user document itself stays.
+  /// Deletes `accounts`, `categories`, `transactions`, and `categoryRules`
+  /// under `/users/{uid}` (SET-001). The user document itself stays.
   Future<void> deleteAll();
 }
 
@@ -15,6 +15,7 @@ class UserDataRemoteDataSourceImpl implements UserDataRemoteDataSource {
     'accounts',
     'categories',
     'transactions',
+    'categoryRules',
   ];
 
   final FirebaseFirestore firestore;

@@ -1,13 +1,12 @@
 {
     "@@locale": "en",
-    "dashboardGreeting": "Hello, {name}",
     "dashboardMonthlySummary": "Monthly Summary",
     "dashboardIncomes": "Incomes",
     "dashboardUpcomingDues": "Upcoming Dues",
-    "dashboardNoUpcomingDues": "No upcoming dues.",
-    "dashboardDueToday": "Due today",
-    "dashboardDueTomorrow": "Due tomorrow",
-    "dashboardDueInDays": "Due in {days} days",
+    "dashboardNoUpcomingDues": "Nothing due in the next 10 days",
+    "dashboardDueToday": "Today",
+    "dashboardDueTomorrow": "Tomorrow",
+    "dashboardDueInDays": "In {days} days",
     "@dashboardDueInDays": {
         "placeholders": {
             "days": {
@@ -17,26 +16,6 @@
         }
     },
     "dashboardCategorySpending": "Category Spending",
-    "dashboardFinancialInsights": "Financial Insights",
-    "dashboardInsightHealthy": "Your finances are healthy this month!",
-    "dashboardInsightWarning": "Pay attention to spending in {category}.",
-    "@dashboardInsightWarning": {
-        "placeholders": {
-            "category": {
-                "type": "String",
-                "example": "Food"
-            }
-        }
-    },
-    "dashboardInsightBudget": "You have already used {percent}% of your monthly budget.",
-    "@dashboardInsightBudget": {
-        "placeholders": {
-            "percent": {
-                "type": "int",
-                "example": "80"
-            }
-        }
-    },
     "defaultTransaction": "Transaction",
     "loginSubtitle": "Your digital financial curator.",
     "loginEmailLabel": "Email",
@@ -61,8 +40,6 @@
     "navHome": "Home",
     "navAdd": "Add",
     "navTrans": "Transactions",
-    "navAccount": "Accounts",
-    "navCategory": "Categories",
     "accountsTitle": "My Accounts",
     "accountsComingSoon": "Feature coming soon!",
     "accountsEmpty": "No accounts added. Start by creating one!",
@@ -109,7 +86,6 @@
     "categoriesSelectIcon": "SELECT ICON",
     "categoriesSelectColor": "SEMANTIC COLOR",
     "categoriesSave": "Save Category",
-    "profileTitle": "Profile & Settings",
     "profilePremiumMember": "PREMIUM MEMBER",
     "profileCancel": "Cancel",
     "profileExclude": "Delete",
@@ -185,8 +161,6 @@
             }
         }
     },
-    "transactionsTitle": "Transactions",
-    "transactionsFilterAll": "All",
     "transactionsFilterIncome": "Incomes",
     "transactionsFilterExpense": "Expenses",
     "transactionsEmpty": "No transactions found.",
@@ -207,14 +181,10 @@
     "transactionsNotesLabel": "NOTES & REMINDERS",
     "transactionsNotesHint": "Add a descriptive note...",
     "transactionsPaidStatus": "PAYMENT STATUS",
-    "transactionsPaidLabel": "PAID / RECEIVED",
     "transactionsFrequencyWeekly": "WEEKLY",
     "transactionsFrequencyBiWeekly": "BI-WEEKLY",
     "transactionsFrequencyMonthly": "MONTHLY",
     "transactionsFrequencyYearly": "YEARLY",
-    "transactionsRecurringLabel": "RECURRING TRANSACTION",
-    "transactionsHistory": "History",
-    "transactionsSchedule": "Schedule",
     "transactionsTypeExpense": "EXPENSE",
     "transactionsTypeIncome": "INCOME",
     "transactionsTypeTransfer": "TRANSFER",
@@ -222,6 +192,41 @@
     "transactionsSave": "Save Transaction",
     "transactionsSelectCategory": "Select Category",
     "transactionsSelectAccount": "Select Account",
+    "transactionsNoCategory": "No category",
+    "transactionsNoAccount": "No account",
+    "transactionsDescriptionLabel": "DESCRIPTION",
+    "transactionsDescriptionHint": "What was it? e.g. Bakery",
+    "transactionsDescriptionRequired": "Enter a description",
+    "transactionsAmountRequired": "Enter an amount",
+    "transactionsAccountLabel": "ACCOUNT",
+    "transactionsRepeat": "REPEAT",
+    "transactionsRepeatNone": "Doesn't repeat",
+    "transactionsRepeatMonthly": "Monthly",
+    "transactionsRepeatYearly": "Yearly",
+    "transactionsMoreOptions": "More options",
+    "billReminderChannelName": "Bill reminders",
+    "billReminderChannelDescription": "Alerts before your bills and card bills are due",
+    "cardBillReminderTitle": "Card bill due soon",
+    "cardBillReminderBody": "{account} bill due {date}",
+    "@cardBillReminderBody": {
+        "placeholders": {
+            "account": {
+                "type": "String"
+            },
+            "date": {
+                "type": "String"
+            }
+        }
+    },
+    "cardBillReminderTodayTitle": "Card bill due today",
+    "cardBillReminderTodayBody": "{account} bill due today",
+    "@cardBillReminderTodayBody": {
+        "placeholders": {
+            "account": {
+                "type": "String"
+            }
+        }
+    },
     "transactionsEditTransaction": "Edit Transaction",
     "transactionsAddTransaction": "Add Transaction",
     "transactionsDeleteTransaction": "Delete Transaction",
@@ -234,19 +239,10 @@
     "transactionsErrorSaveFailed": "Failed to save transaction. Please try again.",
     "transactionsErrorDeleteFailed": "Failed to delete transaction. Please try again.",
     "statementImportTitle": "Import Statement",
-    "statementImportEntryTooltip": "Import statement",
     "statementImportIntroTitle": "Import a bank statement",
     "statementImportIntroBody": "Select an OFX or CSV file exported from your bank to import its transactions.",
     "statementImportSelectFile": "Select File",
     "statementImportParsing": "Reading statement...",
-    "statementImportSectionNew": "New ({count})",
-    "@statementImportSectionNew": {
-        "placeholders": {
-            "count": {
-                "type": "int"
-            }
-        }
-    },
     "statementImportSectionDuplicate": "Already imported ({count})",
     "@statementImportSectionDuplicate": {
         "placeholders": {
@@ -264,10 +260,13 @@
             }
         }
     },
-    "statementImportSuccessMessage": "{imported} transactions imported, {duplicates} duplicates skipped, {excluded} skipped.",
+    "statementImportSuccessMessage": "{imported} transactions imported, {matched} matched to scheduled bills, {duplicates} duplicates skipped, {excluded} skipped.",
     "@statementImportSuccessMessage": {
         "placeholders": {
             "imported": {
+                "type": "int"
+            },
+            "matched": {
                 "type": "int"
             },
             "duplicates": {
@@ -322,18 +321,6 @@
             }
         }
     },
-    "transactionsNotificationRecurringDebitedTitle": "Recurring bill debited",
-    "transactionsNotificationRecurringDebitedBody": "The recurring debit '{description}' of {amount} was automatically debited and paid.",
-    "@transactionsNotificationRecurringDebitedBody": {
-        "placeholders": {
-            "description": {
-                "type": "String"
-            },
-            "amount": {
-                "type": "String"
-            }
-        }
-    },
     "scheduleTitle": "Financial Schedule",
     "scheduleSummaryWeeklyOverview": "Weekly Overview",
     "scheduleSummaryTotalPaid": "Total Paid",
@@ -363,12 +350,7 @@
     "expense": "Expense",
     "transfer": "Transfer",
     "period": "Period",
-    "apply": "Apply",
     "transactionsFrequencyNone": "ONE-TIME",
-    "dateThisWeek": "This Week",
-    "dateThisMonth": "This Month",
-    "dateLastMonth": "Last Month",
-    "dateCustom": "Custom",
     "commonAdd": "Add",
     "commonSeeAll": "See All",
     "profileDefaultUserName": "User",
@@ -411,12 +393,131 @@
     "categoriesDefaultOtherIncome": "Other income",
     "dashboardPreviousMonth": "Previous month",
     "dashboardNextMonth": "Next month",
-    "dashboardSpent": "Spent",
     "dashboardInvested": "Invested",
     "dashboardUncategorized": "Uncategorized",
     "profileDeleteAllData": "Delete all my data",
     "profileDeleteAllDataTitle": "Delete all your data?",
     "profileDeleteAllDataConfirm": "All your accounts, categories, and transactions will be deleted. Your login and preferences stay. This can't be undone.",
     "profileDeleteAllDataSuccess": "Your data was deleted.",
-    "profileDeleteAllDataError": "Couldn't delete your data. Please try again."
+    "profileDeleteAllDataError": "Couldn't delete your data. Please try again.",
+    "statementImportSectionUncategorized": "Uncategorized ({count})",
+    "@statementImportSectionUncategorized": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "statementImportSectionCategorized": "Categorized ({count})",
+    "@statementImportSectionCategorized": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "statementImportMatchPays": "Pays {description} · {date}",
+    "@statementImportMatchPays": {
+        "placeholders": {
+            "description": {
+                "type": "String"
+            },
+            "date": {
+                "type": "String"
+            }
+        }
+    },
+    "statementImportMatchNone": "Not linked to a scheduled bill",
+    "statementImportMatchSheetTitle": "Which scheduled bill does this pay?",
+    "statementImportMatchNotThis": "Not this one",
+    "statementImportNewAccount": "+ New account",
+    "profileImportReminder": "Weekly import reminder (Sundays, 19:00)",
+    "profileImportReminderDesc": "A nudge to import your latest statement",
+    "importReminderTitle": "Time to import your Nubank statement",
+    "importReminderBody": "It only takes a few minutes.",
+    "importReminderChannelName": "Weekly import reminder",
+    "importReminderChannelDescription": "Reminds you every Sunday evening to import your statement",
+    "navSchedule": "Schedule",
+    "navSettings": "Settings",
+    "addActionImport": "Import statement",
+    "addActionManual": "Add manually",
+    "dashboardSpentIn": "Spent in {month}",
+    "@dashboardSpentIn": {
+        "placeholders": {
+            "month": {
+                "type": "String"
+            }
+        }
+    },
+    "dashboardVsUp": "↑ {percent}% vs {month}",
+    "@dashboardVsUp": {
+        "placeholders": {
+            "percent": {
+                "type": "int"
+            },
+            "month": {
+                "type": "String"
+            }
+        }
+    },
+    "dashboardVsDown": "↓ {percent}% vs {month}",
+    "@dashboardVsDown": {
+        "placeholders": {
+            "percent": {
+                "type": "int"
+            },
+            "month": {
+                "type": "String"
+            }
+        }
+    },
+    "dashboardVsSame": "Same as {month}",
+    "@dashboardVsSame": {
+        "placeholders": {
+            "month": {
+                "type": "String"
+            }
+        }
+    },
+    "dashboardPlanned": "Planned by month end: {amount}",
+    "@dashboardPlanned": {
+        "placeholders": {
+            "amount": {
+                "type": "String"
+            }
+        }
+    },
+    "dashboardPlannedWithBills": "Planned by month end: {amount} (+ {pending} in {count, plural, one{1 bill} other{{count} bills}})",
+    "@dashboardPlannedWithBills": {
+        "placeholders": {
+            "amount": {
+                "type": "String"
+            },
+            "pending": {
+                "type": "String"
+            },
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "dashboardUncategorizedCount": "{count, plural, one{{count} uncategorized} other{{count} uncategorized}}",
+    "@dashboardUncategorizedCount": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "dashboardManageCategories": "Manage categories",
+    "dashboardDueOverdue": "Overdue",
+    "categoryDetailEdit": "Edit category",
+    "transactionsAllMonths": "All months",
+    "transactionsFilterAccount": "Account",
+    "transactionsAllAccounts": "All accounts",
+    "transactionsAllCategories": "All categories",
+    "transactionsSearchHint": "Search description",
+    "transactionsClearFilters": "Clear filters",
+    "transactionsThisMonth": "This month",
+    "navAccount": "Accounts"
 }

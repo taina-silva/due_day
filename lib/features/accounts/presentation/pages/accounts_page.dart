@@ -1,4 +1,5 @@
 import 'package:due_day/core/design_system/components/buttons/app_text_button.dart';
+import 'package:due_day/core/design_system/components/structure/custom_app_bar.dart';
 import 'package:due_day/core/design_system/components/structure/custom_scaffold.dart';
 import 'package:due_day/core/design_system/theme/theme.dart';
 import 'package:due_day/core/l10n/app_localizations.dart';
@@ -11,7 +12,6 @@ import 'package:due_day/features/accounts/presentation/bloc/account_load_state.d
 import 'package:due_day/features/accounts/presentation/utils/account_failure_extension.dart';
 import 'package:due_day/features/accounts/presentation/widgets/account_card.dart';
 import 'package:due_day/features/accounts/presentation/widgets/add_edit_account_bottom_sheet.dart';
-import 'package:due_day/features/dashboard/presentation/widgets/dashboard_app_bar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -27,7 +27,7 @@ class AccountsPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
 
     return CustomScaffold(
-      appBar: DashboardAppBar(titleText: l10n.accountsTitle),
+      appBar: CustomAppBar(titleText: l10n.accountsTitle),
       body: SafeArea(
         child: BlocBuilder<AccountLoadBloc, AccountLoadState>(
           builder: (context, state) {

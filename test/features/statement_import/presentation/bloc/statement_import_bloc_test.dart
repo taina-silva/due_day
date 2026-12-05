@@ -220,6 +220,7 @@ void main() {
           (_) async => const Right(
             ImportSummary(
               importedCount: 1,
+              matchedCount: 0,
               skippedDuplicateCount: 0,
               skippedByUserCount: 0,
             ),
@@ -240,6 +241,7 @@ void main() {
         const StatementImportSuccess(
           ImportSummary(
             importedCount: 1,
+            matchedCount: 0,
             skippedDuplicateCount: 0,
             skippedByUserCount: 0,
           ),
@@ -313,6 +315,205 @@ void main() {
           items: [reviewItem],
         ),
         const StatementImportError(ImportPersistFailure()),
+      ],
+    );
+  });
+
+  group('IncomingFileReceived (IMP-017)', () {
+    blocTest<StatementImportBloc, StatementImportState>(
+      'goes straight to parsing and the account picker, skipping the file '
+      'picker',
+      build: () {
+        when(
+          () => mockParseStatement(content: any(named: 'content')),
+        ).thenReturn(Right([tParsedDebit]));
+        return bloc;
+      },
+      act: (bloc) => bloc.add(const IncomingFileReceived(pickedFile)),
+      expect: () => [
+        const StatementImportParsing(),
+        StatementImportAwaitingAccount([tParsedDebit]),
+      ],
+      verify: (_) {
+        verifyNever(() => mockPickStatementFile());
+        verify(() => mockParseStatement(content: 'raw-content')).called(1);
+      },
+    );
+
+    blocTest<StatementImportBloc, StatementImportState>(
+      'an unsupported file shows the error (IMP-001)',
+      build: () {
+        when(
+          () => mockParseStatement(content: any(named: 'content')),
+        ).thenReturn(const Left(UnsupportedFileFormatFailure()));
+        return bloc;
+      },
+      act: (bloc) => bloc.add(const IncomingFileReceived(pickedFile)),
+      expect: () => [
+        const StatementImportParsing(),
+        const StatementImportError(UnsupportedFileFormatFailure()),
+      ],
+    );
+  });
+
+  group('ItemMatchChanged (IMP-016)', () {
+    final first = tScheduled('first', DateTime(2026, 9, 8), 39.90);
+    final second = tScheduled(
+      'second',
+      DateTime(2026, 9, 9),
+      39.90,
+      category: tCategoryExpense.id,
+    );
+    final matchable = reviewItem.copyWith(
+      matchCandidates: [first, second],
+      matchedTransactionId: 'first',
+    );
+
+    StatementImportReviewing reviewing(ImportReviewItem item) =>
+        StatementImportReviewing(account: tImportAccountEntity, items: [item]);
+
+    blocTest<StatementImportBloc, StatementImportState>(
+      'picking the second candidate links only that one',
+      build: () => bloc,
+      seed: () => reviewing(matchable),
+      act: (bloc) => bloc.add(const ItemMatchChanged(0, 'second')),
+      expect: () => [
+        reviewing(matchable.copyWith(matchedTransactionId: 'second')),
+      ],
+    );
+
+    blocTest<StatementImportBloc, StatementImportState>(
+      'the picked candidate\'s category is adopted when given',
+      build: () => bloc,
+      seed: () => reviewing(matchable),
+      act: (bloc) =>
+          bloc.add(ItemMatchChanged(0, 'second', category: tCategoryExpense)),
+      expect: () => [
+        reviewing(
+          matchable.copyWith(
+            matchedTransactionId: 'second',
+            categoryId: tCategoryExpense.id,
+            categoryName: tCategoryExpense.name,
+          ),
+        ),
+      ],
+    );
+
+    blocTest<StatementImportBloc, StatementImportState>(
+      'switching to a candidate without a category drops the previous '
+      'candidate\'s category',
+      build: () => bloc,
+      seed: () => reviewing(
+        matchable.copyWith(
+          matchCandidates: [
+            tScheduled(
+              'with-cat',
+              DateTime(2026, 9, 8),
+              39.90,
+              category: tCategoryExpense.id,
+            ),
+            first,
+          ],
+          matchedTransactionId: 'with-cat',
+          categoryId: tCategoryExpense.id,
+          categoryName: tCategoryExpense.name,
+        ),
+      ),
+      act: (bloc) => bloc.add(const ItemMatchChanged(0, 'first')),
+      verify: (bloc) {
+        final item = (bloc.state as StatementImportReviewing).items.single;
+        expect(item.matchedTransactionId, 'first');
+        expect(item.categoryId, isNull);
+      },
+    );
+
+    blocTest<StatementImportBloc, StatementImportState>(
+      'a category the user chose is kept when switching candidates',
+      build: () => bloc,
+      seed: () => reviewing(
+        matchable.copyWith(categoryId: 'leisure', categoryName: 'Leisure'),
+      ),
+      act: (bloc) =>
+          bloc.add(ItemMatchChanged(0, 'second', category: tCategoryExpense)),
+      verify: (bloc) {
+        final item = (bloc.state as StatementImportReviewing).items.single;
+        expect(item.matchedTransactionId, 'second');
+        expect(item.categoryId, 'leisure');
+      },
+    );
+
+    blocTest<StatementImportBloc, StatementImportState>(
+      '"Not this one" clears the link and keeps the candidates',
+      build: () => bloc,
+      seed: () => reviewing(matchable),
+      act: (bloc) => bloc.add(const ItemMatchChanged(0, null)),
+      expect: () => [reviewing(matchable.copyWith(clearMatch: true))],
+      verify: (bloc) {
+        final item = (bloc.state as StatementImportReviewing).items.single;
+        expect(item.matchedTransactionId, isNull);
+        expect(item.matchCandidates, hasLength(2));
+      },
+    );
+
+    blocTest<StatementImportBloc, StatementImportState>(
+      'an id that is not a candidate is ignored',
+      build: () => bloc,
+      seed: () => reviewing(matchable),
+      act: (bloc) => bloc.add(const ItemMatchChanged(0, 'unknown')),
+      expect: () => <StatementImportState>[],
+    );
+
+    blocTest<StatementImportBloc, StatementImportState>(
+      'an out-of-range index is ignored',
+      build: () => bloc,
+      seed: () => reviewing(matchable),
+      act: (bloc) => bloc.add(const ItemMatchChanged(5, 'first')),
+      expect: () => <StatementImportState>[],
+    );
+  });
+
+  group('ItemCategoryAssigned keeps match data (IMP-013)', () {
+    final candidate = tScheduled('c', DateTime(2026, 9, 8), 10);
+    final withMatch = reviewItem.copyWith(
+      ruleKey: 'expense:fake',
+      matchCandidates: [candidate],
+      matchedTransactionId: 'c',
+    );
+
+    blocTest<StatementImportBloc, StatementImportState>(
+      'assigning a category keeps the rule key and the link',
+      build: () => bloc,
+      seed: () => StatementImportReviewing(
+        account: tImportAccountEntity,
+        items: [withMatch],
+      ),
+      act: (bloc) => bloc.add(ItemCategoryAssigned(0, tCategoryExpense)),
+      expect: () => [
+        StatementImportReviewing(
+          account: tImportAccountEntity,
+          items: [
+            withMatch.copyWith(
+              categoryId: tCategoryExpense.id,
+              categoryName: tCategoryExpense.name,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    blocTest<StatementImportBloc, StatementImportState>(
+      'clearing the category leaves the item uncategorized',
+      build: () => bloc,
+      seed: () => StatementImportReviewing(
+        account: tImportAccountEntity,
+        items: [withMatch.copyWith(categoryId: 'food', categoryName: 'Food')],
+      ),
+      act: (bloc) => bloc.add(const ItemCategoryAssigned(0, null)),
+      expect: () => [
+        StatementImportReviewing(
+          account: tImportAccountEntity,
+          items: [withMatch],
+        ),
       ],
     );
   });

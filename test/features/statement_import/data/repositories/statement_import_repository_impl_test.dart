@@ -1,36 +1,49 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:due_day/core/errors/exceptions.dart';
 import 'package:due_day/core/observability/observability_service.dart';
 import 'package:due_day/core/services/statement_file_picker_service.dart';
+import 'package:due_day/features/categories/data/models/category_rule_model.dart';
 import 'package:due_day/features/categories/domain/entities/category_kind.dart';
+import 'package:due_day/features/categories/domain/entities/category_rule_entity.dart';
 import 'package:due_day/features/statement_import/data/datasources/card_bill_csv_statement_parser.dart';
 import 'package:due_day/features/statement_import/data/datasources/csv_statement_parser.dart';
 import 'package:due_day/features/statement_import/data/datasources/ofx_statement_parser.dart';
+import 'package:due_day/features/statement_import/data/datasources/statement_import_remote_data_source.dart';
 import 'package:due_day/features/statement_import/data/repositories/statement_import_repository_impl.dart';
+import 'package:due_day/features/statement_import/domain/entities/matched_transaction_update.dart';
 import 'package:due_day/features/statement_import/domain/entities/statement_format.dart';
 import 'package:due_day/features/statement_import/domain/errors/statement_import_failures.dart';
-import 'package:due_day/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:due_day/features/transactions/data/models/transaction_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../transactions/helpers/transaction_test_helpers.dart';
+import '../../helpers/statement_import_test_helpers.dart';
 
 void main() {
   late MockTransactionRepository transactionRepository;
+  late MockStatementImportRemoteDataSource remoteDataSource;
   late StatementImportRepositoryImpl repository;
 
   const fixtures = 'test/features/statement_import/fixtures';
 
-  setUpAll(() => registerFallbackValue(<TransactionEntity>[]));
+  setUpAll(() {
+    registerFallbackValue(<TransactionModel>[]);
+    registerFallbackValue(<MatchedTransactionWrite>[]);
+    registerFallbackValue(<CategoryRuleModel>[]);
+  });
 
   setUp(() {
     transactionRepository = MockTransactionRepository();
+    remoteDataSource = MockStatementImportRemoteDataSource();
     repository = StatementImportRepositoryImpl(
       ofxParser: OfxStatementParserImpl(),
       csvParser: CsvStatementParserImpl(),
       cardBillParser: CardBillCsvStatementParserImpl(),
+      remoteDataSource: remoteDataSource,
       transactionRepository: transactionRepository,
       observability: ObservabilityServiceImpl(sinks: const []),
     );
@@ -130,27 +143,67 @@ void main() {
   });
 
   group('confirmImport', () {
-    test(
-      'IMP-010: confirming 30 items writes 30 transactions and no account',
-      () async {
-        final items = List.generate(
-          30,
-          (i) => tTransactionEntity.copyWith(id: 'tx-$i'),
-        );
-        when(
-          () => transactionRepository.addTransactionsBatch(any()),
-        ).thenAnswer((_) async => Right(items));
+    test('IMP-010: delegates creates, matches and rules in one call and '
+        'never touches accounts', () async {
+      final created = tTransactionEntity.copyWith(id: 'tx-new');
+      final matched = MatchedTransactionUpdate(
+        transaction: tTransactionEntity.copyWith(id: 'tx-matched', paid: true),
+        previousCategoryId: 'bills',
+      );
+      final rule = CategoryRuleEntity(
+        key: 'expense:uber',
+        categoryId: 'transport',
+        updatedAt: DateTime(2026, 9, 1),
+      );
+      when(
+        () => remoteDataSource.confirmImport(
+          toCreate: any(named: 'toCreate'),
+          toMarkPaid: any(named: 'toMarkPaid'),
+          rules: any(named: 'rules'),
+        ),
+      ).thenAnswer((_) async {});
 
-        final result = await repository.confirmImport(
-          transactionsToCreate: items,
-        );
+      final result = await repository.confirmImport(
+        toCreate: [created],
+        toMarkPaid: [matched],
+        rules: [rule],
+      );
 
-        expect(result.getOrElse((_) => const []), hasLength(30));
-        verify(
-          () => transactionRepository.addTransactionsBatch(items),
-        ).called(1);
-        verifyNoMoreInteractions(transactionRepository);
-      },
-    );
+      expect(result.isRight(), isTrue);
+      final captured = verify(
+        () => remoteDataSource.confirmImport(
+          toCreate: captureAny(named: 'toCreate'),
+          toMarkPaid: captureAny(named: 'toMarkPaid'),
+          rules: captureAny(named: 'rules'),
+        ),
+      ).captured;
+      expect((captured[0] as List<TransactionModel>).single.id, 'tx-new');
+      final marked = captured[1] as List<MatchedTransactionWrite>;
+      expect(marked.single.transaction.id, 'tx-matched');
+      expect(marked.single.previousCategoryId, 'bills');
+      expect(
+        (captured[2] as List<CategoryRuleModel>).single.key,
+        'expense:uber',
+      );
+      verifyZeroInteractions(transactionRepository);
+    });
+
+    test('a data source failure becomes ImportPersistFailure', () async {
+      when(
+        () => remoteDataSource.confirmImport(
+          toCreate: any(named: 'toCreate'),
+          toMarkPaid: any(named: 'toMarkPaid'),
+          rules: any(named: 'rules'),
+        ),
+      ).thenThrow(const ServerException('boom'));
+
+      final result = await repository.confirmImport(
+        toCreate: const [],
+        toMarkPaid: const [],
+        rules: const [],
+      );
+
+      expect(result.getLeft().toNullable(), isA<ImportPersistFailure>());
+    });
   });
 }

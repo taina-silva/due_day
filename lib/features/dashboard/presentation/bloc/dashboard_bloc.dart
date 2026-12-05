@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:due_day/core/errors/failures.dart';
-import 'package:due_day/features/accounts/domain/usecases/account_usecases.dart';
 import 'package:due_day/features/categories/domain/entities/category_entity.dart';
 import 'package:due_day/features/categories/domain/usecases/category_usecases.dart';
 import 'package:due_day/features/dashboard/domain/usecases/get_dashboard_summary.dart';
@@ -14,12 +13,10 @@ import 'package:rxdart/rxdart.dart';
 
 class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   final GetDashboardSummary getDashboardSummary;
-  final GetAccounts getAccounts;
   final GetTransactions getTransactions;
   final GetCategories getCategories;
   final DateTime Function() _now;
 
-  List<String> _selectedAccountIds = [];
   late DateTime _selectedMonth;
   List<TransactionEntity>? _lastTransactions;
   List<CategoryEntity>? _lastCategories;
@@ -27,7 +24,6 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
   DashboardBloc({
     required this.getDashboardSummary,
-    required this.getAccounts,
     required this.getTransactions,
     required this.getCategories,
     DateTime Function()? now,
@@ -36,7 +32,6 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     final today = _now();
     _selectedMonth = DateTime(today.year, today.month);
     on<DashboardLoadRequested>(_onLoadRequested);
-    on<DashboardFilterAccountsRequested>(_onFilterAccountsRequested);
     on<DashboardMonthChanged>(_onMonthChanged);
     on<DashboardDataUpdated>(_onDataUpdated);
     on<DashboardErrorOccurred>(_onDashboardErrorOccurred);
@@ -60,21 +55,17 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
     emit(DashboardLoading());
 
-    // Accounts are still listened to so the account filter keeps working;
-    // they carry no amounts (DSH-007).
+    // Totals cover every account (DSH-016) and carry no balances (DSH-007).
     _dashboardDataSubscription =
-        Rx.combineLatest3(
-          getAccounts(),
+        Rx.combineLatest2(
           getTransactions(),
           getCategories(),
-          (accountsResult, transactionsResult, categoriesResult) =>
-              (accountsResult, transactionsResult, categoriesResult),
+          (transactionsResult, categoriesResult) =>
+              (transactionsResult, categoriesResult),
         ).listen(
           (results) {
-            final (accountsResult, transactionsResult, categoriesResult) =
-                results;
+            final (transactionsResult, categoriesResult) = results;
             final failure =
-                accountsResult.getLeft().toNullable() ??
                 transactionsResult.getLeft().toNullable() ??
                 categoriesResult.getLeft().toNullable();
             if (failure != null) {
@@ -112,26 +103,14 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     final categories = _lastCategories;
     if (transactions == null || categories == null) return;
 
-    final filteredTransactions = _selectedAccountIds.isEmpty
-        ? transactions
-        : transactions.where((tx) {
-            final fromMatch =
-                tx.accountFrom != null &&
-                _selectedAccountIds.contains(tx.accountFrom);
-            final toMatch =
-                tx.accountTo != null &&
-                _selectedAccountIds.contains(tx.accountTo);
-            return fromMatch || toMatch;
-          }).toList();
-
     final summary = getDashboardSummary(
       month: _selectedMonth,
-      transactions: filteredTransactions,
+      today: _now(),
+      transactions: transactions,
       categories: categories,
-      now: _now(),
     );
 
-    emit(DashboardLoaded(summary, selectedAccountIds: _selectedAccountIds));
+    emit(DashboardLoaded(summary));
   }
 
   Future<void> _onDashboardErrorOccurred(
@@ -139,14 +118,6 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     Emitter<DashboardState> emit,
   ) async {
     emit(DashboardError(event.failure));
-  }
-
-  void _onFilterAccountsRequested(
-    DashboardFilterAccountsRequested event,
-    Emitter<DashboardState> emit,
-  ) {
-    _selectedAccountIds = event.selectedAccountIds;
-    _emitSummary(emit);
   }
 
   void _onMonthChanged(

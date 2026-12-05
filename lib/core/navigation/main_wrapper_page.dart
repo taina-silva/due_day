@@ -2,7 +2,9 @@ import 'package:due_day/core/design_system/components/navbar/floating_bottom_nav
 import 'package:due_day/core/injection/injection_container.dart';
 import 'package:due_day/core/l10n/app_localizations.dart';
 import 'package:due_day/core/l10n/l10n_resolver.dart';
+import 'package:due_day/core/navigation/add_action_sheet.dart';
 import 'package:due_day/core/navigation/biometric_lock_overlay.dart';
+import 'package:due_day/core/navigation/pending_import_coordinator.dart';
 import 'package:due_day/core/services/security_service.dart';
 import 'package:due_day/core/settings/settings_bloc.dart';
 import 'package:due_day/core/settings/settings_state.dart';
@@ -51,14 +53,43 @@ class _MainWrapperPageState extends State<MainWrapperPage>
     context.read<CategoryLoadBloc>().add(
       LoadCategories(defaultNames: l10n.defaultCategoryNames),
     );
-    context.read<TransactionLoadBloc>().add(const LoadTransactions());
+    context.read<TransactionLoadBloc>()
+      ..add(const LoadTransactions())
+      // Missing occurrences of recurring bills, once per session (TRX-014).
+      ..add(SyncRecurringTransactionsRequested());
     context.read<NotificationsLoadBloc>().add(LoadNotifications());
 
     _checkInitialLock();
+
+    // A statement opened/shared with the app, or the weekly reminder tap:
+    // held until the app is unlocked (IMP-017, SCH-001).
+    sl<PendingImportCoordinator>().addListener(_schedulePendingImport);
+    _schedulePendingImport();
+  }
+
+  void _schedulePendingImport() {
+    final binding = WidgetsBinding.instance;
+    binding.addPostFrameCallback((_) => _openPendingImport());
+    // An idle app draws no frames; without this the callback would wait for
+    // the next unrelated redraw.
+    binding.ensureVisualUpdate();
+  }
+
+  void _openPendingImport() {
+    if (!mounted || _isLocked) return;
+    // Null on a cold start before the first lifecycle message.
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) {
+      return; // Retried when the app resumes.
+    }
+    final pending = sl<PendingImportCoordinator>().take();
+    if (pending == null) return;
+    context.push('/transactions/import', extra: pending.file);
   }
 
   @override
   void dispose() {
+    sl<PendingImportCoordinator>().removeListener(_schedulePendingImport);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -77,6 +108,9 @@ class _MainWrapperPageState extends State<MainWrapperPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final AppLifecycleState? previousState = _lastLifecycleState;
     _lastLifecycleState = state;
+
+    // Runs after the lock decision below has been applied.
+    if (state == AppLifecycleState.resumed) _schedulePendingImport();
 
     if (state != AppLifecycleState.resumed ||
         previousState != AppLifecycleState.paused) {
@@ -115,6 +149,7 @@ class _MainWrapperPageState extends State<MainWrapperPage>
         setState(() {
           _isLocked = false;
         });
+        _schedulePendingImport();
       } else {
         setState(() {
           _lastAuthResult = result;
@@ -162,6 +197,7 @@ class _MainWrapperPageState extends State<MainWrapperPage>
                 bottom: 0,
                 child: FloatingBottomNav(
                   currentIndex: widget.navigationShell.currentIndex,
+                  onAddTap: () => showAddActionSheet(context),
                   onTap: (index) {
                     widget.navigationShell.goBranch(
                       index,

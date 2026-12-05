@@ -99,7 +99,7 @@ class TimelineSection extends StatelessWidget {
         Center(
           child: TextButton(
             onPressed: () {
-              context.push('/transactions/history');
+              context.go('/transactions');
             },
             child: Text(
               l10n.commonSeeAll,

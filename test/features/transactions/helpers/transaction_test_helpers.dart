@@ -29,6 +29,9 @@ import 'package:due_day/features/transactions/domain/usecases/transaction_usecas
 import 'package:due_day/features/transactions/presentation/bloc/transaction_action_bloc.dart';
 import 'package:due_day/features/transactions/presentation/bloc/transaction_action_event.dart';
 import 'package:due_day/features/transactions/presentation/bloc/transaction_action_state.dart';
+import 'package:due_day/features/transactions/presentation/bloc/transaction_form_bloc.dart';
+import 'package:due_day/features/transactions/presentation/bloc/transaction_form_event.dart';
+import 'package:due_day/features/transactions/presentation/bloc/transaction_form_state.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -83,6 +86,10 @@ class MockSettingsBloc extends MockBloc<SettingsEvent, SettingsState>
 class MockTransactionActionBloc
     extends MockBloc<TransactionActionEvent, TransactionActionState>
     implements TransactionActionBloc {}
+
+class MockTransactionFormBloc
+    extends MockBloc<TransactionFormEvent, TransactionFormState>
+    implements TransactionFormBloc {}
 
 class MockAccountLoadBloc extends MockBloc<AccountLoadEvent, AccountLoadState>
     implements AccountLoadBloc {}
@@ -154,4 +161,24 @@ final tUserEntity = UserEntity(
   email: 'user@dueday.com',
   name: 'DueDay User',
   createdAt: tDateTime,
+);
+
+/// An unpaid, non-recurring expense due on [due] (a scheduled bill).
+TransactionEntity tScheduled(
+  String id,
+  DateTime due,
+  double amount, {
+  String? category,
+}) => TransactionEntity(
+  id: id,
+  userId: 'user-1',
+  type: TransactionType.expense,
+  amount: amount,
+  category: category,
+  accountFrom: 'acc-1',
+  dueDate: due,
+  paid: false,
+  isRecurring: false,
+  description: 'Electricity',
+  createdAt: DateTime(2026, 8, 1),
 );

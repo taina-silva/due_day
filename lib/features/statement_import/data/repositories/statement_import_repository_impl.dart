@@ -1,13 +1,18 @@
 import 'package:due_day/core/errors/failures.dart';
 import 'package:due_day/core/observability/observability_service.dart';
+import 'package:due_day/features/categories/data/models/category_rule_model.dart';
+import 'package:due_day/features/categories/domain/entities/category_rule_entity.dart';
 import 'package:due_day/features/statement_import/data/datasources/card_bill_csv_statement_parser.dart';
 import 'package:due_day/features/statement_import/data/datasources/csv_statement_parser.dart';
 import 'package:due_day/features/statement_import/data/datasources/ofx_statement_parser.dart';
 import 'package:due_day/features/statement_import/data/datasources/statement_format_detector.dart';
+import 'package:due_day/features/statement_import/data/datasources/statement_import_remote_data_source.dart';
+import 'package:due_day/features/statement_import/domain/entities/matched_transaction_update.dart';
 import 'package:due_day/features/statement_import/domain/entities/parsed_statement_transaction.dart';
 import 'package:due_day/features/statement_import/domain/entities/statement_format.dart';
 import 'package:due_day/features/statement_import/domain/errors/statement_import_failures.dart';
 import 'package:due_day/features/statement_import/domain/repositories/statement_import_repository.dart';
+import 'package:due_day/features/transactions/data/models/transaction_model.dart';
 import 'package:due_day/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:due_day/features/transactions/domain/repositories/transaction_repository.dart';
 import 'package:fpdart/fpdart.dart';
@@ -16,6 +21,7 @@ class StatementImportRepositoryImpl implements StatementImportRepository {
   final OfxStatementParser ofxParser;
   final CsvStatementParser csvParser;
   final CardBillCsvStatementParser cardBillParser;
+  final StatementImportRemoteDataSource remoteDataSource;
   final TransactionRepository transactionRepository;
   final ObservabilityService observability;
 
@@ -25,6 +31,7 @@ class StatementImportRepositoryImpl implements StatementImportRepository {
     required this.ofxParser,
     required this.csvParser,
     required this.cardBillParser,
+    required this.remoteDataSource,
     required this.transactionRepository,
     required this.observability,
   });
@@ -69,14 +76,27 @@ class StatementImportRepositoryImpl implements StatementImportRepository {
   }
 
   @override
-  Future<Either<Failure, List<TransactionEntity>>> confirmImport({
-    required List<TransactionEntity> transactionsToCreate,
+  Future<Either<Failure, void>> confirmImport({
+    required List<TransactionEntity> toCreate,
+    required List<MatchedTransactionUpdate> toMarkPaid,
+    required List<CategoryRuleEntity> rules,
   }) async {
     try {
-      // Only transactions are written; accounts have no balance (IMP-010).
-      return await transactionRepository.addTransactionsBatch(
-        transactionsToCreate,
+      // Transactions, matched updates, rules, and category counters; never
+      // accounts (IMP-010).
+      await remoteDataSource.confirmImport(
+        toCreate: toCreate.map(TransactionModel.fromEntity).toList(),
+        toMarkPaid: toMarkPaid
+            .map(
+              (match) => (
+                transaction: TransactionModel.fromEntity(match.transaction),
+                previousCategoryId: match.previousCategoryId,
+              ),
+            )
+            .toList(),
+        rules: rules.map(CategoryRuleModel.fromEntity).toList(),
       );
+      return const Right(null);
     } catch (e, stackTrace) {
       observability.error(
         'confirmImport failed',

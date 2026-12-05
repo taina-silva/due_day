@@ -1,10 +1,13 @@
 import 'package:due_day/core/design_system/components/structure/pull_to_dismiss_sheet.dart';
 import 'package:due_day/core/design_system/theme/theme.dart';
+import 'package:due_day/core/injection/injection_container.dart';
 import 'package:due_day/core/l10n/app_localizations.dart';
 import 'package:due_day/core/utils/extensions/num_extension.dart';
 import 'package:due_day/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:due_day/features/transactions/presentation/bloc/transaction_form_bloc.dart';
 import 'package:due_day/features/transactions/presentation/widgets/form/transaction_create_form.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AddEditTransactionBottomSheet extends StatelessWidget {
   final TransactionEntity? transaction;
@@ -53,9 +56,12 @@ class AddEditTransactionBottomSheet extends StatelessWidget {
             ),
             Expanded(
               child: PullToDismissSheet(
-                child: TransactionCreateForm(
-                  transaction: transaction,
-                  onSave: () => Navigator.of(context).pop(),
+                child: BlocProvider(
+                  create: (_) => sl<TransactionFormBloc>(),
+                  child: TransactionCreateForm(
+                    transaction: transaction,
+                    onSave: () => Navigator.of(context).pop(),
+                  ),
                 ),
               ),
             ),

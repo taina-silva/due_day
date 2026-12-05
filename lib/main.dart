@@ -4,6 +4,7 @@ import 'package:due_day/core/design_system/theme/app_theme.dart';
 import 'package:due_day/core/injection/injection_container.dart' as di;
 import 'package:due_day/core/l10n/app_localizations.dart';
 import 'package:due_day/core/navigation/app_router.dart';
+import 'package:due_day/core/navigation/pending_import_coordinator.dart';
 import 'package:due_day/core/observability/app_bloc_observer.dart';
 import 'package:due_day/core/observability/observability_service.dart';
 import 'package:due_day/core/observability/sinks/console_observability_sink.dart';
@@ -21,6 +22,7 @@ import 'package:due_day/features/notifications/presentation/bloc/notifications_l
 import 'package:due_day/features/notifications/presentation/bloc/notifications_load_event.dart';
 import 'package:due_day/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:due_day/features/profile/presentation/bloc/user_data_action_bloc.dart';
+import 'package:due_day/features/schedule/presentation/bloc/reminders_bloc.dart';
 import 'package:due_day/features/transactions/presentation/bloc/transaction_action_bloc.dart';
 import 'package:due_day/features/transactions/presentation/bloc/transaction_load_bloc.dart';
 import 'package:due_day/firebase_options.dart';
@@ -74,6 +76,9 @@ void main() {
       // Initializes Dependency Injection
       await di.init();
 
+      // Statement opened/shared with the app or weekly reminder tapped.
+      await di.sl<PendingImportCoordinator>().start();
+
       runApp(const DueDayApp());
     },
     (error, stack) {
@@ -122,6 +127,9 @@ class _DueDayAppState extends State<DueDayApp> {
         BlocProvider(create: (_) => di.sl<CategoryLoadBloc>()),
         BlocProvider(create: (_) => di.sl<CategoryActionBloc>()),
         BlocProvider(create: (_) => di.sl<TransactionLoadBloc>()),
+        // Bill and card reminders follow the data for the whole session
+        // (SCH-006), so it starts with the app, not with a screen.
+        BlocProvider(lazy: false, create: (_) => di.sl<RemindersBloc>()),
         BlocProvider(create: (_) => di.sl<TransactionActionBloc>()),
         BlocProvider(create: (_) => di.sl<DashboardBloc>()),
         BlocProvider(

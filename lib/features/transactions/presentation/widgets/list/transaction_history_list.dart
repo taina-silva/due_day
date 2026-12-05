@@ -94,10 +94,8 @@ class _TransactionHistoryListState extends State<TransactionHistoryList> {
     });
   }
 
-  /// The date a transaction is grouped and sorted under: its due date when
-  /// scheduled, otherwise the date it was recorded. A transaction created
-  /// today for a bill due next week must not surface under "Today".
-  DateTime _effectiveDate(TransactionEntity tx) => tx.dueDate ?? tx.createdAt;
+  /// The date a transaction is grouped and sorted under (TRX-003).
+  DateTime _effectiveDate(TransactionEntity tx) => tx.effectiveDate;
 
   DateTime _dayOnly(DateTime date) => DateTime(date.year, date.month, date.day);
 
@@ -116,8 +114,8 @@ class _TransactionHistoryListState extends State<TransactionHistoryList> {
   }
 
   /// Buckets every transaction into its relative section, sorts each bucket
-  /// (soonest first for upcoming items, most recent first otherwise), and
-  /// concatenates them in display order, each paired with its section.
+  /// newest first, and concatenates them in display order, each paired with
+  /// its section.
   List<MapEntry<_HistorySection, TransactionEntity>> _orderTransactions() {
     final today = _dayOnly(DateTime.now());
     final weekAgo = today.subtract(const Duration(days: 7));
@@ -130,11 +128,8 @@ class _TransactionHistoryListState extends State<TransactionHistoryList> {
       buckets[_sectionFor(tx, today, weekAgo, monthAgo)]!.add(tx);
     }
 
-    buckets[_HistorySection.upcoming]!.sort(
-      (a, b) => _effectiveDate(a).compareTo(_effectiveDate(b)),
-    );
+    // Newest effective date first in every section (TRX-005).
     for (final section in _HistorySection.values) {
-      if (section == _HistorySection.upcoming) continue;
       buckets[section]!.sort(
         (a, b) => _effectiveDate(b).compareTo(_effectiveDate(a)),
       );

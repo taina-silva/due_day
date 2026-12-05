@@ -12,6 +12,9 @@ class TransactionAmountInput extends StatelessWidget {
   final FocusNode? focusNode;
   final ValueChanged<String>? onFieldSubmitted;
 
+  /// Shown under the amount when it is missing or zero (TRX-008).
+  final String? errorText;
+
   const TransactionAmountInput({
     required this.selectedType,
     required this.controller,
@@ -19,6 +22,7 @@ class TransactionAmountInput extends StatelessWidget {
     super.key,
     this.focusNode,
     this.onFieldSubmitted,
+    this.errorText,
   });
 
   @override
@@ -93,6 +97,13 @@ class TransactionAmountInput extends StatelessWidget {
             );
           },
         ),
+        if (errorText != null) ...[
+          SizedBox(height: spacing.small.height),
+          Text(
+            errorText!,
+            style: typography.label.small.copyWith(color: colors.system.error),
+          ),
+        ],
       ],
     );
   }

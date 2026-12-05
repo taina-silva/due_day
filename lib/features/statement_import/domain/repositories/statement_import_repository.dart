@@ -1,4 +1,6 @@
 import 'package:due_day/core/errors/failures.dart';
+import 'package:due_day/features/categories/domain/entities/category_rule_entity.dart';
+import 'package:due_day/features/statement_import/domain/entities/matched_transaction_update.dart';
 import 'package:due_day/features/statement_import/domain/entities/parsed_statement_transaction.dart';
 import 'package:due_day/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:fpdart/fpdart.dart';
@@ -17,9 +19,13 @@ abstract class StatementImportRepository {
     Set<String> externalIds,
   );
 
-  /// Persists [transactionsToCreate] in a batch and returns them. Writes
-  /// only transactions (and category counters), never accounts (IMP-010).
-  Future<Either<Failure, List<TransactionEntity>>> confirmImport({
-    required List<TransactionEntity> transactionsToCreate,
+  /// Persists the whole import in one batch (chunked under Firestore's
+  /// write cap): [toCreate] new transactions, [toMarkPaid] scheduled
+  /// transactions paid by a line, and the learned [rules]. Also keeps
+  /// category counters in sync. Never writes accounts (IMP-010).
+  Future<Either<Failure, void>> confirmImport({
+    required List<TransactionEntity> toCreate,
+    required List<MatchedTransactionUpdate> toMarkPaid,
+    required List<CategoryRuleEntity> rules,
   });
 }

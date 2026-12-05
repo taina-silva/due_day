@@ -261,4 +261,30 @@ class TransactionRepositoryImpl implements TransactionRepository {
       return Left(GenericFailure(e.toString()));
     }
   }
+
+  @override
+  Future<Either<Failure, List<TransactionEntity>>> getUnpaidExpenses() async {
+    try {
+      final result = await remoteDataSource.getUnpaidExpenses();
+      return Right(result.map((model) => model.toEntity()).toList());
+    } on ServerException catch (e) {
+      observability.error(
+        'getUnpaidExpenses failed',
+        tag: _tag,
+        error: e,
+        stackTrace: StackTrace.current,
+      );
+      return Left(
+        _mapServerExceptionToFailure(e, fallback: ServerFailure(e.message)),
+      );
+    } catch (e, stackTrace) {
+      observability.error(
+        'getUnpaidExpenses unexpected failure',
+        tag: _tag,
+        error: e,
+        stackTrace: stackTrace,
+      );
+      return Left(GenericFailure(e.toString()));
+    }
+  }
 }

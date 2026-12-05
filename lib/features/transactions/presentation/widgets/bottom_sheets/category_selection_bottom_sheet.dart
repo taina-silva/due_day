@@ -5,6 +5,7 @@ import 'package:due_day/features/categories/presentation/bloc/category_load_bloc
 import 'package:due_day/features/categories/presentation/bloc/category_load_state.dart';
 import 'package:due_day/features/categories/presentation/utils/category_failure_extension.dart';
 import 'package:due_day/features/categories/presentation/utils/category_l10n_extension.dart';
+import 'package:due_day/features/transactions/presentation/widgets/bottom_sheets/selection_cleared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -12,10 +13,14 @@ class CategorySelectionBottomSheet extends StatelessWidget {
   final String? selectedCategoryId;
   final bool showAllOption;
 
+  /// Adds a "No category" row that returns [SelectionCleared].
+  final bool allowClear;
+
   const CategorySelectionBottomSheet({
     super.key,
     this.selectedCategoryId,
     this.showAllOption = false,
+    this.allowClear = false,
   });
 
   @override
@@ -86,6 +91,16 @@ class CategorySelectionBottomSheet extends StatelessWidget {
                             color: colors.resource.secondary,
                             isSelected: selectedCategoryId == null,
                             onTap: () => Navigator.pop(context, null),
+                          ),
+                        if (allowClear)
+                          _CategoryItem(
+                            name: l10n.transactionsNoCategory,
+                            color: colors.resource.secondary,
+                            isSelected: selectedCategoryId == null,
+                            onTap: () => Navigator.pop(
+                              context,
+                              const SelectionCleared(),
+                            ),
                           ),
                         ...categories.map((c) {
                           Color parsedColor = colors.resource.primary;

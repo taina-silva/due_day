@@ -9,11 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String dashboardGreeting(String name) {
-    return 'Hello, $name';
-  }
-
-  @override
   String get dashboardMonthlySummary => 'Monthly Summary';
 
   @override
@@ -23,37 +18,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardUpcomingDues => 'Upcoming Dues';
 
   @override
-  String get dashboardNoUpcomingDues => 'No upcoming dues.';
+  String get dashboardNoUpcomingDues => 'Nothing due in the next 10 days';
 
   @override
-  String get dashboardDueToday => 'Due today';
+  String get dashboardDueToday => 'Today';
 
   @override
-  String get dashboardDueTomorrow => 'Due tomorrow';
+  String get dashboardDueTomorrow => 'Tomorrow';
 
   @override
   String dashboardDueInDays(int days) {
-    return 'Due in $days days';
+    return 'In $days days';
   }
 
   @override
   String get dashboardCategorySpending => 'Category Spending';
-
-  @override
-  String get dashboardFinancialInsights => 'Financial Insights';
-
-  @override
-  String get dashboardInsightHealthy => 'Your finances are healthy this month!';
-
-  @override
-  String dashboardInsightWarning(String category) {
-    return 'Pay attention to spending in $category.';
-  }
-
-  @override
-  String dashboardInsightBudget(int percent) {
-    return 'You have already used $percent% of your monthly budget.';
-  }
 
   @override
   String get defaultTransaction => 'Transaction';
@@ -127,12 +106,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navTrans => 'Transactions';
-
-  @override
-  String get navAccount => 'Accounts';
-
-  @override
-  String get navCategory => 'Categories';
 
   @override
   String get accountsTitle => 'My Accounts';
@@ -254,9 +227,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoriesSave => 'Save Category';
-
-  @override
-  String get profileTitle => 'Profile & Settings';
 
   @override
   String get profilePremiumMember => 'PREMIUM MEMBER';
@@ -441,12 +411,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get transactionsTitle => 'Transactions';
-
-  @override
-  String get transactionsFilterAll => 'All';
-
-  @override
   String get transactionsFilterIncome => 'Incomes';
 
   @override
@@ -507,9 +471,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsPaidStatus => 'PAYMENT STATUS';
 
   @override
-  String get transactionsPaidLabel => 'PAID / RECEIVED';
-
-  @override
   String get transactionsFrequencyWeekly => 'WEEKLY';
 
   @override
@@ -520,15 +481,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transactionsFrequencyYearly => 'YEARLY';
-
-  @override
-  String get transactionsRecurringLabel => 'RECURRING TRANSACTION';
-
-  @override
-  String get transactionsHistory => 'History';
-
-  @override
-  String get transactionsSchedule => 'Schedule';
 
   @override
   String get transactionsTypeExpense => 'EXPENSE';
@@ -550,6 +502,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transactionsSelectAccount => 'Select Account';
+
+  @override
+  String get transactionsNoCategory => 'No category';
+
+  @override
+  String get transactionsNoAccount => 'No account';
+
+  @override
+  String get transactionsDescriptionLabel => 'DESCRIPTION';
+
+  @override
+  String get transactionsDescriptionHint => 'What was it? e.g. Bakery';
+
+  @override
+  String get transactionsDescriptionRequired => 'Enter a description';
+
+  @override
+  String get transactionsAmountRequired => 'Enter an amount';
+
+  @override
+  String get transactionsAccountLabel => 'ACCOUNT';
+
+  @override
+  String get transactionsRepeat => 'REPEAT';
+
+  @override
+  String get transactionsRepeatNone => 'Doesn\'t repeat';
+
+  @override
+  String get transactionsRepeatMonthly => 'Monthly';
+
+  @override
+  String get transactionsRepeatYearly => 'Yearly';
+
+  @override
+  String get transactionsMoreOptions => 'More options';
+
+  @override
+  String get billReminderChannelName => 'Bill reminders';
+
+  @override
+  String get billReminderChannelDescription =>
+      'Alerts before your bills and card bills are due';
+
+  @override
+  String get cardBillReminderTitle => 'Card bill due soon';
+
+  @override
+  String cardBillReminderBody(String account, String date) {
+    return '$account bill due $date';
+  }
+
+  @override
+  String get cardBillReminderTodayTitle => 'Card bill due today';
+
+  @override
+  String cardBillReminderTodayBody(String account) {
+    return '$account bill due today';
+  }
 
   @override
   String get transactionsEditTransaction => 'Edit Transaction';
@@ -593,9 +604,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statementImportTitle => 'Import Statement';
 
   @override
-  String get statementImportEntryTooltip => 'Import statement';
-
-  @override
   String get statementImportIntroTitle => 'Import a bank statement';
 
   @override
@@ -607,11 +615,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statementImportParsing => 'Reading statement...';
-
-  @override
-  String statementImportSectionNew(int count) {
-    return 'New ($count)';
-  }
 
   @override
   String statementImportSectionDuplicate(int count) {
@@ -629,10 +632,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String statementImportSuccessMessage(
     int imported,
+    int matched,
     int duplicates,
     int excluded,
   ) {
-    return '$imported transactions imported, $duplicates duplicates skipped, $excluded skipped.';
+    return '$imported transactions imported, $matched matched to scheduled bills, $duplicates duplicates skipped, $excluded skipped.';
   }
 
   @override
@@ -687,18 +691,6 @@ class AppLocalizationsEn extends AppLocalizations {
     String amount,
   ) {
     return 'Your transaction \'$description\' of $amount is due tomorrow.';
-  }
-
-  @override
-  String get transactionsNotificationRecurringDebitedTitle =>
-      'Recurring bill debited';
-
-  @override
-  String transactionsNotificationRecurringDebitedBody(
-    String description,
-    String amount,
-  ) {
-    return 'The recurring debit \'$description\' of $amount was automatically debited and paid.';
   }
 
   @override
@@ -789,22 +781,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get period => 'Period';
 
   @override
-  String get apply => 'Apply';
-
-  @override
   String get transactionsFrequencyNone => 'ONE-TIME';
-
-  @override
-  String get dateThisWeek => 'This Week';
-
-  @override
-  String get dateThisMonth => 'This Month';
-
-  @override
-  String get dateLastMonth => 'Last Month';
-
-  @override
-  String get dateCustom => 'Custom';
 
   @override
   String get commonAdd => 'Add';
@@ -920,9 +897,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardNextMonth => 'Next month';
 
   @override
-  String get dashboardSpent => 'Spent';
-
-  @override
   String get dashboardInvested => 'Invested';
 
   @override
@@ -944,4 +918,144 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileDeleteAllDataError =>
       'Couldn\'t delete your data. Please try again.';
+
+  @override
+  String statementImportSectionUncategorized(int count) {
+    return 'Uncategorized ($count)';
+  }
+
+  @override
+  String statementImportSectionCategorized(int count) {
+    return 'Categorized ($count)';
+  }
+
+  @override
+  String statementImportMatchPays(String description, String date) {
+    return 'Pays $description · $date';
+  }
+
+  @override
+  String get statementImportMatchNone => 'Not linked to a scheduled bill';
+
+  @override
+  String get statementImportMatchSheetTitle =>
+      'Which scheduled bill does this pay?';
+
+  @override
+  String get statementImportMatchNotThis => 'Not this one';
+
+  @override
+  String get statementImportNewAccount => '+ New account';
+
+  @override
+  String get profileImportReminder => 'Weekly import reminder (Sundays, 19:00)';
+
+  @override
+  String get profileImportReminderDesc =>
+      'A nudge to import your latest statement';
+
+  @override
+  String get importReminderTitle => 'Time to import your Nubank statement';
+
+  @override
+  String get importReminderBody => 'It only takes a few minutes.';
+
+  @override
+  String get importReminderChannelName => 'Weekly import reminder';
+
+  @override
+  String get importReminderChannelDescription =>
+      'Reminds you every Sunday evening to import your statement';
+
+  @override
+  String get navSchedule => 'Schedule';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get addActionImport => 'Import statement';
+
+  @override
+  String get addActionManual => 'Add manually';
+
+  @override
+  String dashboardSpentIn(String month) {
+    return 'Spent in $month';
+  }
+
+  @override
+  String dashboardVsUp(int percent, String month) {
+    return '↑ $percent% vs $month';
+  }
+
+  @override
+  String dashboardVsDown(int percent, String month) {
+    return '↓ $percent% vs $month';
+  }
+
+  @override
+  String dashboardVsSame(String month) {
+    return 'Same as $month';
+  }
+
+  @override
+  String dashboardPlanned(String amount) {
+    return 'Planned by month end: $amount';
+  }
+
+  @override
+  String dashboardPlannedWithBills(String amount, String pending, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '1 bill',
+    );
+    return 'Planned by month end: $amount (+ $pending in $_temp0)';
+  }
+
+  @override
+  String dashboardUncategorizedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count uncategorized',
+      one: '$count uncategorized',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardManageCategories => 'Manage categories';
+
+  @override
+  String get dashboardDueOverdue => 'Overdue';
+
+  @override
+  String get categoryDetailEdit => 'Edit category';
+
+  @override
+  String get transactionsAllMonths => 'All months';
+
+  @override
+  String get transactionsFilterAccount => 'Account';
+
+  @override
+  String get transactionsAllAccounts => 'All accounts';
+
+  @override
+  String get transactionsAllCategories => 'All categories';
+
+  @override
+  String get transactionsSearchHint => 'Search description';
+
+  @override
+  String get transactionsClearFilters => 'Clear filters';
+
+  @override
+  String get transactionsThisMonth => 'This month';
+
+  @override
+  String get navAccount => 'Accounts';
 }

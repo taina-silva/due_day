@@ -20,6 +20,7 @@ abstract class TransactionRemoteDataSource {
     List<TransactionModel> transactions,
   );
   Future<Set<String>> findExistingExternalIds(Set<String> externalIds);
+  Future<List<TransactionModel>> getUnpaidExpenses();
 }
 
 class TransactionRemoteDataSourceImpl implements TransactionRemoteDataSource {
@@ -313,6 +314,29 @@ class TransactionRemoteDataSourceImpl implements TransactionRemoteDataSource {
       );
     } catch (e) {
       throw ServerException('Failed to check for duplicate transactions: $e');
+    }
+  }
+
+  @override
+  Future<List<TransactionModel>> getUnpaidExpenses() async {
+    try {
+      // Two equality filters: served by the automatic single-field indexes.
+      final snapshot = await _collection
+          .where('type', isEqualTo: 'expense')
+          .where('paid', isEqualTo: false)
+          .get();
+      return snapshot.docs
+          .map((doc) => TransactionModel.fromJson(doc.data()))
+          .toList();
+    } on ServerException {
+      rethrow;
+    } on FirebaseException catch (e) {
+      throw ServerException(
+        e.message ?? 'Failed to fetch unpaid expenses.',
+        e.code,
+      );
+    } catch (e) {
+      throw ServerException('Failed to fetch unpaid expenses: $e');
     }
   }
 }

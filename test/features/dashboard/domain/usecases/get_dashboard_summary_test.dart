@@ -1,3 +1,4 @@
+import 'package:due_day/core/utils/extensions/month_extension.dart';
 import 'package:due_day/features/categories/domain/entities/category_entity.dart';
 import 'package:due_day/features/categories/domain/entities/category_kind.dart';
 import 'package:due_day/features/categories/domain/entities/system_categories.dart';
@@ -11,7 +12,7 @@ void main() {
 
   final october = DateTime(2026, 10);
   final september = DateTime(2026, 9);
-  final today = DateTime(2026, 10, 4);
+  final today = DateTime(2026, 10, 6);
 
   CategoryEntity category(String id, CategoryKind kind) => CategoryEntity(
     id: id,
@@ -63,9 +64,9 @@ void main() {
     DateTime? month,
   }) => getDashboardSummary(
     month: month ?? october,
+    today: today,
     transactions: transactions,
     categories: categories,
-    now: today,
   );
 
   setUp(() {
@@ -146,7 +147,9 @@ void main() {
       final result = summarize(imported, month: september);
 
       expect(result.spent, 301);
-      expect(result.spendingByCategory, {food.id: 301});
+      expect(result.spendingByCategory, [
+        CategorySpending(categoryId: food.id, amount: 301, share: 1),
+      ]);
     });
   });
 
@@ -266,10 +269,10 @@ void main() {
         ),
       ]);
 
-      expect(result.spendingByCategory, {
-        food.id: 80,
-        DashboardSummary.uncategorizedKey: 20,
-      });
+      expect(result.spendingByCategory, [
+        CategorySpending(categoryId: food.id, amount: 80, share: 0.8),
+        const CategorySpending(categoryId: null, amount: 20, share: 0.2),
+      ]);
     });
   });
 
@@ -290,100 +293,440 @@ void main() {
     });
   });
 
-  group('upcoming dues', () {
-    test('lists unpaid future expenses sorted by due date', () {
-      final later = tx(
-        type: TransactionType.expense,
-        amount: 10,
-        paid: false,
-        dueDate: DateTime(2026, 10, 20),
+  group('DSH-008: layout by month kind', () {
+    test('DSH-008: month kind follows today', () {
+      expect(summarize([], month: september).monthKind, MonthKind.past);
+      expect(summarize([]).monthKind, MonthKind.current);
+      expect(
+        summarize([], month: DateTime(2026, 11)).monthKind,
+        MonthKind.future,
       );
-      final sooner = tx(
-        type: TransactionType.expense,
-        amount: 10,
-        paid: false,
-        dueDate: DateTime(2026, 10, 10),
-      );
-      final past = tx(
-        type: TransactionType.expense,
-        amount: 10,
-        paid: false,
-        dueDate: DateTime(2026, 10, 1),
-      );
+    });
 
-      final result = summarize([later, past, sooner]);
+    test('DSH-008: past months have no Planned and no dues', () {
+      final result = summarize([
+        tx(
+          type: TransactionType.expense,
+          amount: 10,
+          categoryId: bills.id,
+          paid: false,
+          dueDate: DateTime(2026, 9, 20),
+        ),
+      ], month: september);
 
-      expect(result.upcomingDues, [sooner, later]);
+      expect(result.plannedPendingCount, 0);
+      expect(result.upcomingDues, isEmpty);
     });
   });
 
-  group('insight', () {
-    test('healthy when spent is below income and no category dominates', () {
+  group('DSH-009: Spent vs previous month', () {
+    TransactionEntity spend(double amount, DateTime date) => tx(
+      type: TransactionType.expense,
+      amount: amount,
+      categoryId: food.id,
+      paidDate: date,
+    );
+
+    test('DSH-009: same period mid-month', () {
+      final result = summarize([
+        spend(600, DateTime(2026, 10, 3)),
+        spend(500, DateTime(2026, 9, 5)),
+        spend(2500, DateTime(2026, 9, 20)),
+      ]);
+
+      expect(result.spent, 600);
+      expect(result.previousSpent, 500);
+      expect(result.spentChangePercent, 20);
+    });
+
+    test('DSH-009: a past month compares with the whole previous month', () {
+      final result = summarize([
+        spend(3000, DateTime(2026, 9, 20)),
+        spend(4000, DateTime(2026, 8, 10)),
+      ], month: september);
+
+      expect(result.spentChangePercent, -25);
+    });
+
+    test('DSH-009: Mar 31 compares with all of February', () {
+      final result = getDashboardSummary(
+        month: DateTime(2026, 3),
+        today: DateTime(2026, 3, 31),
+        transactions: [
+          spend(100, DateTime(2026, 3, 10)),
+          spend(80, DateTime(2026, 2, 28)),
+        ],
+        categories: categories,
+      );
+
+      expect(result.previousSpent, 80);
+    });
+
+    test('DSH-009: nothing last month means no comparison', () {
+      final result = summarize([spend(100, DateTime(2026, 10, 2))]);
+
+      expect(result.previousSpent, isNull);
+      expect(result.spentChangePercent, isNull);
+    });
+
+    test('DSH-009: investment last month is not previous Spent', () {
+      final result = summarize([
+        spend(100, DateTime(2026, 10, 2)),
+        tx(
+          type: TransactionType.expense,
+          amount: 900,
+          categoryId: investment.id,
+          paidDate: DateTime(2026, 9, 2),
+        ),
+      ]);
+
+      expect(result.previousSpent, isNull);
+    });
+  });
+
+  group('DSH-010: Planned', () {
+    test('DSH-010: unpaid bills in the month add to Spent', () {
       final result = summarize([
         tx(
-          type: TransactionType.income,
-          amount: 1000,
-          paidDate: DateTime(2026, 10, 1),
+          type: TransactionType.expense,
+          amount: 1500,
+          categoryId: food.id,
+          paidDate: DateTime(2026, 10, 2),
+        ),
+        tx(
+          type: TransactionType.expense,
+          amount: 180,
+          categoryId: bills.id,
+          paid: false,
+          dueDate: DateTime(2026, 10, 20),
         ),
         tx(
           type: TransactionType.expense,
           amount: 100,
+          categoryId: bills.id,
+          paid: false,
+          dueDate: DateTime(2026, 10, 3),
+        ),
+        // Earlier month: not part of October.
+        tx(
+          type: TransactionType.expense,
+          amount: 2000,
+          categoryId: bills.id,
+          paid: false,
+          dueDate: DateTime(2026, 9, 28),
+        ),
+        // Unpaid investment: never Planned.
+        tx(
+          type: TransactionType.expense,
+          amount: 1000,
+          categoryId: investment.id,
+          paid: false,
+          dueDate: DateTime(2026, 10, 15),
+        ),
+      ]);
+
+      expect(result.plannedPendingAmount, 280);
+      expect(result.plannedPendingCount, 2);
+      expect(result.planned, 1780);
+    });
+
+    test('DSH-010: nothing pending leaves Planned equal to Spent', () {
+      final result = summarize([
+        tx(
+          type: TransactionType.expense,
+          amount: 900,
           categoryId: food.id,
           paidDate: DateTime(2026, 10, 2),
         ),
       ]);
 
-      expect(result.insight.type, DashboardInsightType.healthy);
+      expect(result.plannedPendingCount, 0);
+      expect(result.planned, 900);
     });
 
-    test('budgetWarning when spent exceeds income', () {
+    test('DSH-011: a monthly template next month is estimated', () {
+      final rent = tx(
+        type: TransactionType.expense,
+        amount: 2000,
+        categoryId: bills.id,
+        paid: false,
+        dueDate: DateTime(2026, 8, 10),
+      ).copyWith(isRecurring: true, frequency: TransactionFrequency.monthly);
+
+      final result = summarize([rent], month: DateTime(2026, 11));
+
+      expect(result.monthKind, MonthKind.future);
+      expect(result.plannedPendingAmount, 2000);
+      expect(result.plannedPendingCount, 1);
+      expect(result.spent, 0);
+    });
+
+    test('DSH-010: an unpaid monthly template counts as a bill (0004)', () {
+      final gym = tx(
+        type: TransactionType.expense,
+        amount: 100,
+        categoryId: bills.id,
+        paid: false,
+        dueDate: DateTime(2026, 10, 15),
+      ).copyWith(isRecurring: true, frequency: TransactionFrequency.monthly);
+
+      final result = summarize([gym]);
+
+      expect(result.plannedPendingCount, 1);
+      expect(result.plannedPendingAmount, 100);
+    });
+
+    test('DSH-010: a legacy weekly template is not a bill (0004)', () {
+      final weekly = tx(
+        type: TransactionType.expense,
+        amount: 100,
+        categoryId: bills.id,
+        paid: false,
+        dueDate: DateTime(2026, 10, 15),
+      ).copyWith(isRecurring: true, frequency: TransactionFrequency.weekly);
+
+      final result = summarize([weekly]);
+
+      expect(result.plannedPendingCount, 0);
+    });
+
+    test('DSH-011: a paid template is not projected twice into its month', () {
+      final rent = tx(
+        type: TransactionType.expense,
+        amount: 2000,
+        categoryId: bills.id,
+        paidDate: DateTime(2026, 10, 3),
+      ).copyWith(isRecurring: true, frequency: TransactionFrequency.monthly);
+
+      final result = summarize([rent]);
+
+      expect(result.plannedPendingCount, 0);
+    });
+  });
+
+  group('DSH-012: uncategorized warning', () {
+    test('DSH-012: counts paid spending without a category', () {
       final result = summarize([
+        for (var i = 0; i < 8; i++)
+          tx(
+            type: TransactionType.expense,
+            amount: 10,
+            paidDate: DateTime(2026, 9, 1 + i),
+          ),
+        tx(
+          type: TransactionType.expense,
+          amount: 10,
+          categoryId: 'deleted',
+          paidDate: DateTime(2026, 9, 12),
+        ),
+        tx(
+          type: TransactionType.expense,
+          amount: 10,
+          categoryId: food.id,
+          paidDate: DateTime(2026, 9, 13),
+        ),
         tx(
           type: TransactionType.income,
-          amount: 1000,
-          paidDate: DateTime(2026, 10, 1),
+          amount: 10,
+          paidDate: DateTime(2026, 9, 14),
         ),
-        tx(
-          type: TransactionType.expense,
-          amount: 1200,
-          paidDate: DateTime(2026, 10, 2),
-        ),
-      ]);
+      ], month: september);
 
-      expect(result.insight.type, DashboardInsightType.budgetWarning);
-      expect(result.insight.budgetPercentage, 120);
+      expect(result.uncategorizedCount, 9);
     });
 
-    test('categoryWarning when one category exceeds 30% of income', () {
+    test('DSH-012: none when everything is categorized', () {
       final result = summarize([
         tx(
-          type: TransactionType.income,
-          amount: 1000,
-          paidDate: DateTime(2026, 10, 1),
-        ),
-        tx(
           type: TransactionType.expense,
-          amount: 400,
+          amount: 10,
           categoryId: food.id,
           paidDate: DateTime(2026, 10, 2),
         ),
       ]);
 
-      expect(result.insight.type, DashboardInsightType.categoryWarning);
-      expect(result.insight.categoryId, food.id);
+      expect(result.uncategorizedCount, 0);
+    });
+  });
+
+  group('DSH-013: spending by category list', () {
+    test('DSH-013: every group, highest first, with its share', () {
+      final twelve = [
+        for (var i = 0; i < 12; i++) category('cat-$i', CategoryKind.spending),
+      ];
+      final result = getDashboardSummary(
+        month: october,
+        today: today,
+        categories: twelve,
+        transactions: [
+          for (var i = 0; i < 12; i++)
+            tx(
+              type: TransactionType.expense,
+              amount: 10.0 + i,
+              categoryId: 'cat-$i',
+              paidDate: DateTime(2026, 10, 2),
+            ),
+        ],
+      );
+
+      expect(result.spendingByCategory, hasLength(12));
+      expect(result.spendingByCategory.first.categoryId, 'cat-11');
+      expect(result.spendingByCategory.map((e) => e.amount).toList(), [
+        for (var i = 11; i >= 0; i--) 10.0 + i,
+      ]);
     });
 
-    test('healthy when there is no income', () {
+    test('DSH-013: Food R\$ 500 of R\$ 2,000 is 25%', () {
       final result = summarize([
         tx(
           type: TransactionType.expense,
-          amount: 400,
+          amount: 500,
           categoryId: food.id,
           paidDate: DateTime(2026, 10, 2),
         ),
+        tx(
+          type: TransactionType.expense,
+          amount: 1500,
+          categoryId: bills.id,
+          paidDate: DateTime(2026, 10, 3),
+        ),
       ]);
 
-      expect(result.insight.type, DashboardInsightType.healthy);
+      final foodRow = result.spendingByCategory.last;
+      expect(foodRow.categoryId, food.id);
+      expect(foodRow.share, 0.25);
+    });
+  });
+
+  group('DSH-015: upcoming dues', () {
+    TransactionEntity bill(String id, DateTime due) => tx(
+      type: TransactionType.expense,
+      amount: 10,
+      categoryId: bills.id,
+      paid: false,
+      dueDate: due,
+    ).copyWith(id: id);
+
+    test('DSH-015: overdue and next 10 days, soonest first', () {
+      final internet = bill('internet', DateTime(2026, 10, 3));
+      final electricity = bill('electricity', DateTime(2026, 10, 12));
+      final gym = bill('gym', DateTime(2026, 10, 25));
+
+      final result = summarize([gym, electricity, internet]);
+
+      expect(result.upcomingDues, [internet, electricity]);
+    });
+
+    test('DSH-015: today + 10 days is the last day included', () {
+      final edge = bill('edge', DateTime(2026, 10, 16));
+      final beyond = bill('beyond', DateTime(2026, 10, 17));
+
+      expect(summarize([beyond, edge]).upcomingDues, [edge]);
+    });
+
+    test('DSH-015: at most 5, projected bills included', () {
+      final rent =
+          tx(
+            type: TransactionType.expense,
+            amount: 2000,
+            categoryId: bills.id,
+            paid: false,
+            dueDate: DateTime(2026, 8, 10),
+          ).copyWith(
+            paid: true,
+            paidDate: DateTime(2026, 8, 10),
+            isRecurring: true,
+            frequency: TransactionFrequency.monthly,
+          );
+      final real = [
+        for (var i = 0; i < 5; i++) bill('b$i', DateTime(2026, 10, 7 + i)),
+      ];
+
+      final result = summarize([rent, ...real]);
+
+      expect(result.upcomingDues, hasLength(5));
+      // The projected October rent (due Oct 10) sits among the earliest.
+      expect(
+        result.upcomingDues.any(
+          (tx) => tx.id == 'projected:${rent.id}:2026-10',
+        ),
+        isTrue,
+      );
+    });
+
+    test('DSH-015: paid, investment, and other months show no dues', () {
+      final paid = bill('paid', DateTime(2026, 10, 8)).copyWith(paid: true);
+      final invest = tx(
+        type: TransactionType.expense,
+        amount: 10,
+        categoryId: investment.id,
+        paid: false,
+        dueDate: DateTime(2026, 10, 8),
+      );
+
+      expect(summarize([paid, invest]).upcomingDues, isEmpty);
+      expect(
+        summarize([
+          bill('x', DateTime(2026, 10, 8)),
+        ], month: september).upcomingDues,
+        isEmpty,
+      );
+    });
+
+    test('DSH-015: a window crossing into November uses the projection', () {
+      final rent =
+          tx(
+            type: TransactionType.expense,
+            amount: 2000,
+            categoryId: bills.id,
+            paid: false,
+            dueDate: DateTime(2026, 8, 2),
+          ).copyWith(
+            paid: true,
+            paidDate: DateTime(2026, 8, 2),
+            isRecurring: true,
+            frequency: TransactionFrequency.monthly,
+          );
+      final instance = tx(
+        type: TransactionType.expense,
+        amount: 2000,
+        categoryId: bills.id,
+        paid: false,
+        dueDate: DateTime(2026, 10, 2),
+      ).copyWith(parentRecurringId: rent.id);
+
+      final result = getDashboardSummary(
+        month: october,
+        today: DateTime(2026, 10, 28),
+        transactions: [rent, instance],
+        categories: categories,
+      );
+
+      expect(result.upcomingDues.map((t) => t.id), [
+        instance.id,
+        'projected:${rent.id}:2026-11',
+      ]);
+    });
+  });
+
+  group('DSH-016: nothing else on Home', () {
+    test('DSH-016: totals cover every account', () {
+      final result = summarize([
+        tx(
+          type: TransactionType.expense,
+          amount: 10,
+          categoryId: food.id,
+          paidDate: DateTime(2026, 10, 2),
+        ).copyWith(accountFrom: 'a'),
+        tx(
+          type: TransactionType.expense,
+          amount: 20,
+          categoryId: food.id,
+          paidDate: DateTime(2026, 10, 3),
+        ).copyWith(accountFrom: 'b'),
+      ]);
+
+      expect(result.spent, 30);
     });
   });
 }

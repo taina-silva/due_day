@@ -1,53 +1,68 @@
+import 'package:due_day/core/utils/extensions/month_extension.dart';
 import 'package:due_day/features/categories/domain/entities/category_entity.dart';
 import 'package:due_day/features/categories/domain/entities/category_kind.dart';
-import 'package:due_day/features/categories/domain/entities/system_categories.dart';
 import 'package:due_day/features/dashboard/domain/entities/dashboard_summary.dart';
+import 'package:due_day/features/dashboard/domain/usecases/project_recurring_occurrences.dart';
+import 'package:due_day/features/dashboard/domain/utils/spending_classifier.dart';
 import 'package:due_day/features/transactions/domain/entities/transaction_entity.dart';
 
-/// Computes one calendar month of the dashboard (DSH-001…DSH-007).
+/// Computes one calendar month of Home (DSH-001…DSH-016).
 ///
-/// Only transactions whose effective date (TRX-003) falls inside [month]
+/// Only transactions whose effective date (TRX-003) falls inside the month
 /// count. Legacy transfers count nowhere (TRX-002). Balances don't exist
 /// (DSH-007).
 class GetDashboardSummary {
+  /// How far ahead the upcoming dues look (DSH-015).
+  static const int dueWindowDays = 10;
+  static const int maxUpcomingDues = 5;
+
+  final ProjectRecurringOccurrences projectRecurringOccurrences;
+
+  GetDashboardSummary({ProjectRecurringOccurrences? projectOccurrences})
+    : projectRecurringOccurrences =
+          projectOccurrences ?? ProjectRecurringOccurrences();
+
   DashboardSummary call({
     required DateTime month,
+    required DateTime today,
     required List<TransactionEntity> transactions,
     required List<CategoryEntity> categories,
-    DateTime? now,
   }) {
-    final start = DateTime(month.year, month.month);
-    final end = DateTime(month.year, month.month + 1);
-    final kindById = {for (final c in categories) c.id: c.kind};
+    final selected = month.monthStart;
+    final range = selected.monthRange;
+    final kind = selected.monthKindAt(today);
+    final classifier = SpendingClassifier(categories);
+    final previousRange = selected.previousPeriod(today);
 
     double spent = 0;
+    double previousSpent = 0;
     double income = 0;
     double invested = 0;
-    final spendingByCategory = <String, double>{};
+    var uncategorizedCount = 0;
+    final byGroup = <String, double>{};
 
     for (final tx in transactions) {
       if (!tx.paid || tx.type == TransactionType.transfer) continue;
       final date = tx.effectiveDate;
-      if (date.isBefore(start) || !date.isBefore(end)) continue;
 
-      // System ids keep their kind even if the document is missing; other
-      // unknown or missing ids read as uncategorized spending.
-      final kind =
-          kindById[tx.category] ?? SystemCategories.kindFor(tx.category ?? '');
-      final groupKey = kind == null
-          ? DashboardSummary.uncategorizedKey
-          : tx.category!;
+      if (previousRange.contains(date)) {
+        if (classifier.spendingGroupOf(tx) != null) previousSpent += tx.amount;
+      }
+      if (!range.contains(date)) continue;
+
+      final txKind = classifier.kindOf(tx);
 
       if (tx.type == TransactionType.income) {
-        if (kind != CategoryKind.ignored) income += tx.amount;
+        if (txKind != CategoryKind.ignored) income += tx.amount;
         continue;
       }
 
-      switch (kind ?? CategoryKind.spending) {
+      switch (txKind ?? CategoryKind.spending) {
         case CategoryKind.spending:
           spent += tx.amount;
-          spendingByCategory[groupKey] =
-              (spendingByCategory[groupKey] ?? 0) + tx.amount;
+          final group = classifier.spendingGroupOf(tx)!;
+          byGroup[group] = (byGroup[group] ?? 0) + tx.amount;
+          if (group == uncategorizedKey) uncategorizedCount++;
         case CategoryKind.investment:
           invested += tx.amount;
         case CategoryKind.ignored:
@@ -55,62 +70,89 @@ class GetDashboardSummary {
       }
     }
 
-    // Upcoming dues: unpaid expenses due in the future.
-    final reference = now ?? DateTime.now();
-    final upcomingDues =
-        transactions
-            .where(
-              (tx) =>
-                  tx.type == TransactionType.expense &&
-                  !tx.paid &&
-                  tx.dueDate != null &&
-                  tx.dueDate!.isAfter(reference),
+    final spendingByCategory =
+        byGroup.entries
+            .map(
+              (e) => CategorySpending(
+                categoryId: e.key == uncategorizedKey ? null : e.key,
+                amount: e.value,
+                share: spent > 0 ? e.value / spent : 0,
+              ),
             )
             .toList()
-          ..sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
+          ..sort((a, b) => b.amount.compareTo(a.amount));
+
+    // Unpaid bills: stored ones plus estimates of recurring bills that have
+    // no instance yet (DSH-011). Only current and future months plan.
+    final bills = <TransactionEntity>[];
+    if (kind != MonthKind.past) {
+      bills
+        ..addAll(
+          transactions.where(
+            (tx) =>
+                classifier.isUnpaidBill(tx) &&
+                tx.dueDate != null &&
+                range.contains(tx.dueDate!),
+          ),
+        )
+        ..addAll(
+          projectRecurringOccurrences(
+            month: selected,
+            transactions: transactions,
+            categories: categories,
+          ),
+        );
+    }
 
     return DashboardSummary(
-      month: start,
+      month: selected,
+      monthKind: kind,
       spent: spent,
+      previousSpent: previousSpent > 0 ? previousSpent : null,
       income: income,
       invested: invested,
-      upcomingDues: upcomingDues.take(5).toList(),
+      plannedPendingAmount: bills.fold(0.0, (sum, tx) => sum + tx.amount),
+      plannedPendingCount: bills.length,
+      uncategorizedCount: kind == MonthKind.future ? 0 : uncategorizedCount,
       spendingByCategory: spendingByCategory,
-      insight: _classifyInsight(
-        income: income,
-        spent: spent,
-        spendingByCategory: spendingByCategory,
-      ),
+      upcomingDues: kind == MonthKind.current
+          ? _upcomingDues(transactions, categories, classifier, today)
+          : const [],
     );
   }
 
-  DashboardInsight _classifyInsight({
-    required double income,
-    required double spent,
-    required Map<String, double> spendingByCategory,
-  }) {
-    var insight = const DashboardInsight(type: DashboardInsightType.healthy);
+  /// Overdue bills (any earlier date) and bills due from today through
+  /// today + 10 days, soonest first (DSH-015).
+  List<TransactionEntity> _upcomingDues(
+    List<TransactionEntity> transactions,
+    List<CategoryEntity> categories,
+    SpendingClassifier classifier,
+    DateTime today,
+  ) {
+    final day = today.dayOnly;
+    final limit = DateTime(day.year, day.month, day.day + dueWindowDays + 1);
 
-    if (income > 0 && spent > income) {
-      insight = DashboardInsight(
-        type: DashboardInsightType.budgetWarning,
-        budgetPercentage: ((spent / income) * 100).toInt(),
-      );
-    }
+    final candidates = <TransactionEntity>[
+      ...transactions.where(
+        (tx) => classifier.isUnpaidBill(tx) && tx.dueDate != null,
+      ),
+      // The window can cross into next month.
+      ...projectRecurringOccurrences(
+        month: day.monthStart,
+        transactions: transactions,
+        categories: categories,
+      ),
+      ...projectRecurringOccurrences(
+        month: day.nextMonthStart,
+        transactions: transactions,
+        categories: categories,
+      ),
+    ];
 
-    final categorized = spendingByCategory.entries
-        .where((e) => e.key != DashboardSummary.uncategorizedKey)
-        .toList();
-    if (income > 0 && categorized.isNotEmpty) {
-      final highest = categorized.reduce((a, b) => a.value > b.value ? a : b);
-      if (highest.value > (income * 0.3)) {
-        insight = DashboardInsight(
-          type: DashboardInsightType.categoryWarning,
-          categoryId: highest.key,
-        );
-      }
-    }
+    final dues =
+        candidates.where((tx) => tx.dueDate!.dayOnly.isBefore(limit)).toList()
+          ..sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
 
-    return insight;
+    return dues.take(maxUpcomingDues).toList();
   }
 }

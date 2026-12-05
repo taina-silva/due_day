@@ -1,21 +1,12 @@
 {
     "@@locale": "pt",
-    "dashboardGreeting": "Olá, {name}",
-    "@dashboardGreeting": {
-        "placeholders": {
-            "name": {
-                "type": "String",
-                "example": "User"
-            }
-        }
-    },
     "dashboardMonthlySummary": "Resumo Mensal",
     "dashboardIncomes": "Receitas",
     "dashboardUpcomingDues": "Próximos Vencimentos",
-    "dashboardNoUpcomingDues": "Nenhuma conta a vencer próxima.",
-    "dashboardDueToday": "Vence hoje",
-    "dashboardDueTomorrow": "Vence amanhã",
-    "dashboardDueInDays": "Vence em {days} dias",
+    "dashboardNoUpcomingDues": "Nada vence nos próximos 10 dias",
+    "dashboardDueToday": "Hoje",
+    "dashboardDueTomorrow": "Amanhã",
+    "dashboardDueInDays": "Em {days} dias",
     "@dashboardDueInDays": {
         "placeholders": {
             "days": {
@@ -25,26 +16,6 @@
         }
     },
     "dashboardCategorySpending": "Gastos por Categoria",
-    "dashboardFinancialInsights": "Insights Financeiros",
-    "dashboardInsightHealthy": "Suas finanças estão saudáveis este mês!",
-    "dashboardInsightWarning": "Atenção aos gastos em {category}.",
-    "@dashboardInsightWarning": {
-        "placeholders": {
-            "category": {
-                "type": "String",
-                "example": "Alimentação"
-            }
-        }
-    },
-    "dashboardInsightBudget": "Você já utilizou {percent}% do seu orçamento mensal.",
-    "@dashboardInsightBudget": {
-        "placeholders": {
-            "percent": {
-                "type": "int",
-                "example": "80"
-            }
-        }
-    },
     "defaultTransaction": "Transação",
     "loginSubtitle": "O seu curador digital financeiro.",
     "loginEmailLabel": "E-mail",
@@ -69,8 +40,6 @@
     "navHome": "Home",
     "navAdd": "Adicionar",
     "navTrans": "Transações",
-    "navAccount": "Contas",
-    "navCategory": "Categorias",
     "accountsTitle": "Minhas Contas",
     "accountsComingSoon": "Funcionalidade disponível em breve!",
     "accountsEmpty": "Nenhuma conta adicionada. Comece criando uma!",
@@ -117,7 +86,6 @@
     "categoriesSelectIcon": "SELECIONAR ÍCONE",
     "categoriesSelectColor": "COR SEMÂNTICA",
     "categoriesSave": "Salvar Categoria",
-    "profileTitle": "Perfil e Configurações",
     "profilePremiumMember": "MEMBRO PREMIUM",
     "profileCancel": "Cancelar",
     "profileExclude": "Excluir",
@@ -193,8 +161,6 @@
             }
         }
     },
-    "transactionsTitle": "Transações",
-    "transactionsFilterAll": "Todas",
     "transactionsFilterIncome": "Receitas",
     "transactionsFilterExpense": "Despesas",
     "transactionsEmpty": "Nenhuma transação encontrada.",
@@ -215,14 +181,10 @@
     "transactionsNotesLabel": "NOTAS E LEMBRETES",
     "transactionsNotesHint": "Adicione uma nota descritiva...",
     "transactionsPaidStatus": "STATUS DE PAGAMENTO",
-    "transactionsPaidLabel": "PAGA / RECEBIDA",
     "transactionsFrequencyWeekly": "SEMANAL",
     "transactionsFrequencyBiWeekly": "QUINZENAL",
     "transactionsFrequencyMonthly": "MENSAL",
     "transactionsFrequencyYearly": "ANUAL",
-    "transactionsRecurringLabel": "TRANSAÇÃO RECORRENTE",
-    "transactionsHistory": "Histórico",
-    "transactionsSchedule": "Agenda",
     "transactionsTypeExpense": "DESPESA",
     "transactionsTypeIncome": "RECEITA",
     "transactionsTypeTransfer": "TRANSFERÊNCIA",
@@ -230,6 +192,41 @@
     "transactionsSave": "Salvar Transação",
     "transactionsSelectCategory": "Selecionar Categoria",
     "transactionsSelectAccount": "Selecionar Conta",
+    "transactionsNoCategory": "Sem categoria",
+    "transactionsNoAccount": "Sem conta",
+    "transactionsDescriptionLabel": "DESCRIÇÃO",
+    "transactionsDescriptionHint": "Do que foi? ex.: Padaria",
+    "transactionsDescriptionRequired": "Informe uma descrição",
+    "transactionsAmountRequired": "Informe um valor",
+    "transactionsAccountLabel": "CONTA",
+    "transactionsRepeat": "REPETIR",
+    "transactionsRepeatNone": "Não repete",
+    "transactionsRepeatMonthly": "Mensal",
+    "transactionsRepeatYearly": "Anual",
+    "transactionsMoreOptions": "Mais opções",
+    "billReminderChannelName": "Lembretes de contas",
+    "billReminderChannelDescription": "Avisos antes do vencimento das suas contas e faturas",
+    "cardBillReminderTitle": "Fatura do cartão perto de vencer",
+    "cardBillReminderBody": "{account}: fatura vence em {date}",
+    "@cardBillReminderBody": {
+        "placeholders": {
+            "account": {
+                "type": "String"
+            },
+            "date": {
+                "type": "String"
+            }
+        }
+    },
+    "cardBillReminderTodayTitle": "Fatura do cartão vence hoje",
+    "cardBillReminderTodayBody": "{account}: fatura vence hoje",
+    "@cardBillReminderTodayBody": {
+        "placeholders": {
+            "account": {
+                "type": "String"
+            }
+        }
+    },
     "transactionsEditTransaction": "Editar Transação",
     "transactionsAddTransaction": "Nova Transação",
     "transactionsDeleteTransaction": "Excluir Transação",
@@ -242,19 +239,10 @@
     "transactionsErrorSaveFailed": "Falha ao salvar a transação. Tente novamente.",
     "transactionsErrorDeleteFailed": "Falha ao excluir a transação. Tente novamente.",
     "statementImportTitle": "Importar Extrato",
-    "statementImportEntryTooltip": "Importar extrato",
     "statementImportIntroTitle": "Importe um extrato bancário",
     "statementImportIntroBody": "Selecione um arquivo OFX ou CSV exportado do seu banco para importar as transações.",
     "statementImportSelectFile": "Selecionar Arquivo",
     "statementImportParsing": "Lendo extrato...",
-    "statementImportSectionNew": "Novas ({count})",
-    "@statementImportSectionNew": {
-        "placeholders": {
-            "count": {
-                "type": "int"
-            }
-        }
-    },
     "statementImportSectionDuplicate": "Já importadas ({count})",
     "@statementImportSectionDuplicate": {
         "placeholders": {
@@ -272,10 +260,13 @@
             }
         }
     },
-    "statementImportSuccessMessage": "{imported} transações importadas, {duplicates} duplicatas ignoradas, {excluded} ignoradas.",
+    "statementImportSuccessMessage": "{imported} transações importadas, {matched} vinculadas a contas agendadas, {duplicates} duplicatas ignoradas, {excluded} ignoradas.",
     "@statementImportSuccessMessage": {
         "placeholders": {
             "imported": {
+                "type": "int"
+            },
+            "matched": {
                 "type": "int"
             },
             "duplicates": {
@@ -330,18 +321,6 @@
             }
         }
     },
-    "transactionsNotificationRecurringDebitedTitle": "Conta recorrente debitada",
-    "transactionsNotificationRecurringDebitedBody": "O débito recorrente '{description}' de {amount} foi debitado e pago automaticamente.",
-    "@transactionsNotificationRecurringDebitedBody": {
-        "placeholders": {
-            "description": {
-                "type": "String"
-            },
-            "amount": {
-                "type": "String"
-            }
-        }
-    },
     "scheduleTitle": "Agenda Financeira",
     "scheduleSummaryWeeklyOverview": "Visão Semanal",
     "scheduleSummaryTotalPaid": "Total Pago",
@@ -371,12 +350,7 @@
     "expense": "Despesa",
     "transfer": "Transferência",
     "period": "Período",
-    "apply": "Aplicar",
     "transactionsFrequencyNone": "ÚNICA",
-    "dateThisWeek": "Esta Semana",
-    "dateThisMonth": "Este Mês",
-    "dateLastMonth": "Mês Passado",
-    "dateCustom": "Personalizado",
     "commonAdd": "Adicionar",
     "commonSeeAll": "Ver tudo",
     "profileDefaultUserName": "Usuário",
@@ -419,12 +393,131 @@
     "categoriesDefaultOtherIncome": "Outras receitas",
     "dashboardPreviousMonth": "Mês anterior",
     "dashboardNextMonth": "Próximo mês",
-    "dashboardSpent": "Gasto",
     "dashboardInvested": "Investido",
     "dashboardUncategorized": "Sem categoria",
     "profileDeleteAllData": "Apagar todos os meus dados",
     "profileDeleteAllDataTitle": "Apagar todos os seus dados?",
     "profileDeleteAllDataConfirm": "Todas as suas contas, categorias e transações serão apagadas. Seu login e suas preferências continuam. Isso não pode ser desfeito.",
     "profileDeleteAllDataSuccess": "Seus dados foram apagados.",
-    "profileDeleteAllDataError": "Não foi possível apagar seus dados. Tente novamente."
+    "profileDeleteAllDataError": "Não foi possível apagar seus dados. Tente novamente.",
+    "statementImportSectionUncategorized": "Sem categoria ({count})",
+    "@statementImportSectionUncategorized": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "statementImportSectionCategorized": "Categorizadas ({count})",
+    "@statementImportSectionCategorized": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "statementImportMatchPays": "Paga {description} · {date}",
+    "@statementImportMatchPays": {
+        "placeholders": {
+            "description": {
+                "type": "String"
+            },
+            "date": {
+                "type": "String"
+            }
+        }
+    },
+    "statementImportMatchNone": "Não vinculada a uma conta agendada",
+    "statementImportMatchSheetTitle": "Qual conta agendada isto paga?",
+    "statementImportMatchNotThis": "Não é esta",
+    "statementImportNewAccount": "+ Nova conta",
+    "profileImportReminder": "Lembrete semanal de importação (domingos, 19h)",
+    "profileImportReminderDesc": "Um lembrete para importar seu extrato mais recente",
+    "importReminderTitle": "Hora de importar seu extrato do Nubank",
+    "importReminderBody": "Leva só alguns minutos.",
+    "importReminderChannelName": "Lembrete semanal de importação",
+    "importReminderChannelDescription": "Lembra você, todo domingo à noite, de importar seu extrato",
+    "navSchedule": "Agenda",
+    "navSettings": "Ajustes",
+    "addActionImport": "Importar extrato",
+    "addActionManual": "Adicionar manualmente",
+    "dashboardSpentIn": "Gasto em {month}",
+    "@dashboardSpentIn": {
+        "placeholders": {
+            "month": {
+                "type": "String"
+            }
+        }
+    },
+    "dashboardVsUp": "↑ {percent}% vs {month}",
+    "@dashboardVsUp": {
+        "placeholders": {
+            "percent": {
+                "type": "int"
+            },
+            "month": {
+                "type": "String"
+            }
+        }
+    },
+    "dashboardVsDown": "↓ {percent}% vs {month}",
+    "@dashboardVsDown": {
+        "placeholders": {
+            "percent": {
+                "type": "int"
+            },
+            "month": {
+                "type": "String"
+            }
+        }
+    },
+    "dashboardVsSame": "Igual a {month}",
+    "@dashboardVsSame": {
+        "placeholders": {
+            "month": {
+                "type": "String"
+            }
+        }
+    },
+    "dashboardPlanned": "Previsto até o fim do mês: {amount}",
+    "@dashboardPlanned": {
+        "placeholders": {
+            "amount": {
+                "type": "String"
+            }
+        }
+    },
+    "dashboardPlannedWithBills": "Previsto até o fim do mês: {amount} (+ {pending} em {count, plural, one{1 conta} other{{count} contas}})",
+    "@dashboardPlannedWithBills": {
+        "placeholders": {
+            "amount": {
+                "type": "String"
+            },
+            "pending": {
+                "type": "String"
+            },
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "dashboardUncategorizedCount": "{count, plural, one{{count} sem categoria} other{{count} sem categoria}}",
+    "@dashboardUncategorizedCount": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "dashboardManageCategories": "Gerenciar categorias",
+    "dashboardDueOverdue": "Atrasada",
+    "categoryDetailEdit": "Editar categoria",
+    "transactionsAllMonths": "Todos os meses",
+    "transactionsFilterAccount": "Conta",
+    "transactionsAllAccounts": "Todas as contas",
+    "transactionsAllCategories": "Todas as categorias",
+    "transactionsSearchHint": "Buscar descrição",
+    "transactionsClearFilters": "Limpar filtros",
+    "transactionsThisMonth": "Este mês",
+    "navAccount": "Contas"
 }

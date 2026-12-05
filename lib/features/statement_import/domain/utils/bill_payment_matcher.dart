@@ -1,3 +1,5 @@
+import 'package:due_day/core/utils/text_folding.dart';
+
 /// Recognizes card bill payment lines so they arrive as *Ignored* (IMP-008).
 ///
 /// Matching is case- and accent-insensitive and checks the line's start.
@@ -15,22 +17,6 @@ class BillPaymentMatcher {
   static bool isCardPaymentReceived(String title) =>
       _normalize(title).startsWith(_cardPrefix);
 
-  static const Map<String, String> _accents = {
-    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', //
-    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //
-    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i', //
-    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', //
-    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u', //
-    'ç': 'c', 'ñ': 'n',
-  };
-
-  static String _normalize(String value) {
-    final lower = value.trim().toLowerCase();
-    final buffer = StringBuffer();
-    for (final rune in lower.runes) {
-      final char = String.fromCharCode(rune);
-      buffer.write(_accents[char] ?? char);
-    }
-    return buffer.toString().replaceAll(RegExp(r'\s+'), ' ');
-  }
+  static String _normalize(String value) =>
+      foldAccents(value.trim()).replaceAll(RegExp(r'\s+'), ' ');
 }

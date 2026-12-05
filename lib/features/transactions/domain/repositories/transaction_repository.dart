@@ -30,4 +30,8 @@ abstract class TransactionRepository {
   Future<Either<Failure, Set<String>>> findExistingExternalIds(
     Set<String> externalIds,
   );
+
+  /// Unpaid expenses, used to match imported lines to scheduled bills
+  /// (IMP-014). Recurring templates are included; callers filter them.
+  Future<Either<Failure, List<TransactionEntity>>> getUnpaidExpenses();
 }

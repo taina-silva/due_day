@@ -29,7 +29,7 @@ class UserDataActionBloc
       // The data is already gone, so a cancel failure must not leave the
       // screen stuck in progress.
       try {
-        await notificationService.cancelAll();
+        await notificationService.cancelBillReminders();
       } catch (_) {
         // Stale reminders are harmless; nothing else to do here.
       }

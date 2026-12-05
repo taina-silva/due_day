@@ -19,6 +19,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class AddEditAccountBottomSheet extends StatefulWidget {
   final AccountEntity? account;
 
+  /// Type preselected when creating (e.g. the type matching an imported
+  /// file, IMP-018).
+  final AccountCategory? initialCategory;
+
   /// [dueDay] is set only for credit cards (ACC-001).
   final void Function(String name, AccountCategory category, int? dueDay)
   onSave;
@@ -27,6 +31,7 @@ class AddEditAccountBottomSheet extends StatefulWidget {
     required this.onSave,
     super.key,
     this.account,
+    this.initialCategory,
   });
 
   @override
@@ -55,7 +60,7 @@ class _AddEditAccountBottomSheetState extends State<AddEditAccountBottomSheet> {
     _dueDayController = TextEditingController(
       text: widget.account?.dueDay?.toString() ?? '',
     );
-    _selectedCategory = widget.account?.category;
+    _selectedCategory = widget.account?.category ?? widget.initialCategory;
   }
 
   @override
@@ -87,7 +92,8 @@ class _AddEditAccountBottomSheetState extends State<AddEditAccountBottomSheet> {
           );
         } else if (state is AccountActionSuccess) {
           _isSubmitting = false;
-          Navigator.of(context).pop();
+          // `true` tells the caller the account was saved (vs. cancelled).
+          Navigator.of(context).pop(true);
         }
       },
       child: Padding(

@@ -19,15 +19,6 @@ class DashboardLoadRequested extends DashboardEvent {
   List<Object?> get props => [forceRefresh];
 }
 
-class DashboardFilterAccountsRequested extends DashboardEvent {
-  final List<String> selectedAccountIds;
-
-  const DashboardFilterAccountsRequested(this.selectedAccountIds);
-
-  @override
-  List<Object?> get props => [selectedAccountIds];
-}
-
 /// Shows another calendar month (DSH-001). Any day inside it works.
 class DashboardMonthChanged extends DashboardEvent {
   final DateTime month;

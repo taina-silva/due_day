@@ -58,3 +58,18 @@ class ToggleBiometricsEvent extends SettingsEvent {
 }
 
 class LoadBiometricsSettingsEvent extends SettingsEvent {}
+
+class LoadImportReminderEvent extends SettingsEvent {}
+
+/// Turns the weekly import reminder on or off (SET-002).
+class ToggleImportReminderEvent extends SettingsEvent {
+  final bool enabled;
+
+  const ToggleImportReminderEvent(this.enabled);
+
+  @override
+  List<Object?> get props => [enabled];
+}
+
+/// Asks for the notification permission once after sign-in (SCH-003).
+class RequestNotificationPermissionOnceEvent extends SettingsEvent {}

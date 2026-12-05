@@ -282,8 +282,8 @@ void main() {
     );
 
     testWidgets(
-      'given two upcoming transactions then Upcoming sorts soonest-first '
-      'while other sections keep most-recent-first',
+      'TRX-005: given two upcoming transactions then every section lists the '
+      'newest effective date first',
       (tester) async {
         setupTestWindow(tester);
         final now = DateTime.now();
@@ -309,7 +309,7 @@ void main() {
         final soonY = tester.getTopLeft(find.text('Soon')).dy;
         final laterY = tester.getTopLeft(find.text('Later')).dy;
 
-        expect(soonY, lessThan(laterY));
+        expect(laterY, lessThan(soonY));
       },
     );
   });

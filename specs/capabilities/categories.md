@@ -45,3 +45,32 @@ When a user has no categories at all, the app creates, in one batch, the system 
 - **Given** a user who deleted Education
 - **When** categories load again
 - **Then** Education is not recreated
+
+### CAT-005: Memo normalization
+A statement memo is normalized into a rule key by:
+1. lowercasing and removing accents;
+2. removing a known Nubank prefix: `compra no debito -`, `transferencia enviada pelo pix -`, `transferencia recebida pelo pix -`, `pagamento de boleto efetuado -`, `transferencia enviada -`, `transferencia recebida -`;
+3. keeping only the text before the first ` - ` (the main merchant or person);
+4. removing digits and the installment marker `N/M`;
+5. replacing every non-letter with a space, collapsing spaces, and trimming.
+
+The key is prefixed with the direction: `expense:` or `income:`. A memo that normalizes to empty has no key.
+
+#### Scenario: Pix to a person
+- **Given** the checking memo "Transferência enviada pelo Pix - JOÃO DA SILVA - •••.123.456-•• - NU PAGAMENTOS"
+- **Then** the key is `expense:joao da silva`
+
+#### Scenario: card installment
+- **Given** the card title "Loja X - Parcela 3/10" as a purchase
+- **Then** the key is `expense:loja x`
+
+#### Scenario: same name, other direction
+- **Given** a Pix received from "JOÃO DA SILVA"
+- **Then** the key is `income:joao da silva`, a different rule from the expense
+
+### CAT-006: Learned categorization rules
+A categorization rule maps a key (CAT-005) to a category id. Rules belong to the user and are synced. There are no built-in seed rules.
+
+#### Scenario: first import
+- **Given** a new user
+- **Then** they have no rules and every item without a built-in category (IMP-008) arrives uncategorized

@@ -138,7 +138,10 @@ class ScheduleItemCard extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              transaction.notes ?? categoryName ?? '',
+                              transaction.displayName(
+                                    categoryName: categoryName,
+                                  ) ??
+                                  l10n.defaultTransaction,
                               style: typography.body.medium.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: context.onSurfaceColor,

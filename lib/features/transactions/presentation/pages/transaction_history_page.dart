@@ -1,82 +1,92 @@
+import 'package:collection/collection.dart';
 import 'package:due_day/core/design_system/components/structure/custom_app_bar.dart';
 import 'package:due_day/core/design_system/components/structure/custom_scaffold.dart';
 import 'package:due_day/core/design_system/theme/theme.dart';
+import 'package:due_day/core/injection/injection_container.dart';
 import 'package:due_day/core/l10n/l10n_extension.dart';
+import 'package:due_day/features/accounts/domain/entities/account_entity.dart';
+import 'package:due_day/features/accounts/presentation/bloc/account_load_bloc.dart';
+import 'package:due_day/features/accounts/presentation/bloc/account_load_state.dart';
 import 'package:due_day/features/categories/domain/entities/category_entity.dart';
 import 'package:due_day/features/categories/presentation/bloc/category_load_bloc.dart';
 import 'package:due_day/features/categories/presentation/bloc/category_load_state.dart';
+import 'package:due_day/features/categories/presentation/utils/category_l10n_extension.dart';
 import 'package:due_day/features/transactions/domain/entities/transaction_entity.dart';
-import 'package:due_day/features/transactions/presentation/bloc/transaction_load_bloc.dart';
-import 'package:due_day/features/transactions/presentation/bloc/transaction_load_event.dart';
-import 'package:due_day/features/transactions/presentation/bloc/transaction_load_state.dart';
+import 'package:due_day/features/transactions/domain/entities/transaction_filter.dart';
+import 'package:due_day/features/transactions/presentation/bloc/transaction_history_bloc.dart';
+import 'package:due_day/features/transactions/presentation/bloc/transaction_history_event.dart';
+import 'package:due_day/features/transactions/presentation/bloc/transaction_history_state.dart';
 import 'package:due_day/features/transactions/presentation/utils/transaction_failure_extension.dart';
-import 'package:due_day/features/transactions/presentation/widgets/bottom_sheets/category_selection_bottom_sheet.dart';
-import 'package:due_day/features/transactions/presentation/widgets/bottom_sheets/date_selection_bottom_sheet.dart';
-import 'package:due_day/features/transactions/presentation/widgets/bottom_sheets/frequency_selection_bottom_sheet.dart';
+import 'package:due_day/features/transactions/presentation/widgets/bottom_sheets/filter_option_sheet.dart';
 import 'package:due_day/features/transactions/presentation/widgets/bottom_sheets/transaction_details_bottom_sheet.dart';
-import 'package:due_day/features/transactions/presentation/widgets/bottom_sheets/transaction_filter_bottom_sheet.dart';
 import 'package:due_day/features/transactions/presentation/widgets/filter/transaction_filter_bar.dart';
 import 'package:due_day/features/transactions/presentation/widgets/list/transaction_history_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
-class TransactionHistoryPage extends StatefulWidget {
-  const TransactionHistoryPage({super.key});
+/// The Transactions tab (TRX-005): the history is the main screen.
+class TransactionHistoryPage extends StatelessWidget {
+  /// Filters to open with, e.g. from Home's uncategorized warning
+  /// (DSH-012). Null opens on the current month.
+  final TransactionFilter? presetFilter;
 
-  @override
-  State<TransactionHistoryPage> createState() => _TransactionHistoryPageState();
-}
-
-class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
-  TransactionType? _selectedType;
-  TransactionFrequency? _selectedFrequency;
-  String? _selectedCategoryId;
-
-  DateTime? _startDate;
-  DateTime? _endDate;
+  const TransactionHistoryPage({this.presetFilter, super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final l10n = context.l10n;
+    return BlocProvider(
+      create: (_) =>
+          sl<TransactionHistoryBloc>()
+            ..add(TransactionHistoryLoadRequested(preset: presetFilter)),
+      child: _HistoryView(presetFilter: presetFilter),
+    );
+  }
+}
 
-    final hasFilters =
-        _selectedType != null ||
-        _selectedCategoryId != null ||
-        _selectedFrequency != null ||
-        _startDate != null;
+// Keys of the "no filter" and "Uncategorized" rows of the option sheets.
+const String _allKey = '';
+const String _uncategorizedKey = '__uncategorized__';
+
+class _HistoryView extends StatefulWidget {
+  final TransactionFilter? presetFilter;
+
+  const _HistoryView({required this.presetFilter});
+
+  @override
+  State<_HistoryView> createState() => _HistoryViewState();
+}
+
+class _HistoryViewState extends State<_HistoryView> {
+  late final TextEditingController _searchController = TextEditingController(
+    text: widget.presetFilter?.query ?? '',
+  );
+
+  @override
+  void didUpdateWidget(covariant _HistoryView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Home opened the tab again with another preset (a new object each time).
+    final preset = widget.presetFilter;
+    if (preset != null && !identical(preset, oldWidget.presetFilter)) {
+      _searchController.text = preset.query;
+      context.read<TransactionHistoryBloc>().add(
+        TransactionHistoryPresetApplied(preset),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final typography = context.typography;
 
     return CustomScaffold(
-      appBar: CustomAppBar(
-        titleText: l10n.transactionsHistory,
-        actions: [
-          IconButton(
-            icon: Icon(
-              Icons.upload_file_rounded,
-              color: colors.resource.primary,
-            ),
-            tooltip: l10n.statementImportEntryTooltip,
-            onPressed: () => context.push('/transactions/import'),
-          ),
-          if (hasFilters)
-            IconButton(
-              icon: const Icon(Icons.filter_alt_off_outlined),
-              tooltip: l10n.clear,
-              onPressed: () {
-                setState(() {
-                  _selectedType = null;
-                  _selectedCategoryId = null;
-                  _selectedFrequency = null;
-                  _startDate = null;
-                  _endDate = null;
-                });
-                _loadTransactions();
-              },
-            ),
-        ],
-      ),
+      appBar: CustomAppBar(titleText: l10n.navTrans),
       body: SafeArea(
         child: BlocBuilder<CategoryLoadBloc, CategoryLoadState>(
           builder: (context, categoryState) {
@@ -84,76 +94,71 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                 ? categoryState.categories
                 : <CategoryEntity>[];
 
-            return Column(
-              children: [
-                TransactionFilterBar(
-                  selectedType: _selectedType,
-                  selectedCategoryId: _selectedCategoryId,
-                  selectedFrequency: _selectedFrequency,
-                  startDate: _startDate,
-                  endDate: _endDate,
-                  categories: categories,
-                  onTypeChanged: (type) {
-                    setState(() => _selectedType = type);
-                    _loadTransactions();
-                  },
-                  onCategoryTap: _openCategorySelection,
-                  onFrequencyTap: _openFrequencySelection,
-                  onDateTap: () => _openDateSelection(categories),
-                  onOpenAdvancedFilters: () => _openAdvancedFilters(categories),
-                ),
-                Expanded(
-                  child: BlocBuilder<TransactionLoadBloc, TransactionLoadState>(
-                    builder: (context, state) {
-                      switch (state) {
-                        case TransactionLoading():
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        case TransactionError():
-                          return Center(
-                            child: Text(
-                              state.failure.toLocalizedString(context),
-                              style: typography.body.medium,
-                            ),
-                          );
-                        case TransactionLoaded():
-                          final transactions = state.transactions;
-                          if (transactions.isEmpty) {
-                            return Center(
-                              child: Text(
-                                l10n.transactionsEmpty,
-                                style: typography.body.medium,
-                              ),
-                            );
-                          }
+            return BlocBuilder<AccountLoadBloc, AccountLoadState>(
+              builder: (context, accountState) {
+                final accounts = accountState is AccountLoaded
+                    ? accountState.activeAccounts
+                    : <AccountEntity>[];
 
-                          return TransactionHistoryList(
-                            key: ValueKey(
-                              Object.hash(
-                                _selectedType,
-                                _selectedCategoryId,
-                                _selectedFrequency,
-                                _startDate,
-                                _endDate,
-                              ),
-                            ),
-                            transactions: transactions,
-                            categories: categories,
-                            onTransactionTap: _openTransactionDetails,
-                          );
-                        default:
-                          return Center(
-                            child: Text(
-                              l10n.transactionsEmpty,
-                              style: typography.body.medium,
-                            ),
-                          );
-                      }
-                    },
-                  ),
-                ),
-              ],
+                return BlocBuilder<
+                  TransactionHistoryBloc,
+                  TransactionHistoryState
+                >(
+                  builder: (context, state) {
+                    if (state is TransactionHistoryError) {
+                      return Center(
+                        child: Text(
+                          state.failure.toLocalizedString(context),
+                          style: typography.body.medium,
+                        ),
+                      );
+                    }
+                    if (state is! TransactionHistoryLoaded) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+
+                    return Column(
+                      children: [
+                        TransactionFilterBar(
+                          filter: state.filter,
+                          isFiltered: state.isFiltered,
+                          categoryLabel: _categoryLabel(
+                            state.filter,
+                            categories,
+                          ),
+                          accountLabel: accounts
+                              .firstWhereOrNull(
+                                (a) => a.id == state.filter.accountId,
+                              )
+                              ?.name,
+                          searchController: _searchController,
+                          onMonthChanged: (month) =>
+                              _bloc.add(TransactionHistoryMonthChanged(month)),
+                          onTypeChanged: (type) =>
+                              _bloc.add(TransactionHistoryTypeChanged(type)),
+                          onCategoryTap: () =>
+                              _pickCategory(state.filter, categories),
+                          onAccountTap: () =>
+                              _pickAccount(state.filter, accounts),
+                          onQueryChanged: (query) =>
+                              _bloc.add(TransactionHistoryQueryChanged(query)),
+                          onClear: _clear,
+                        ),
+                        Expanded(
+                          child: state.transactions.isEmpty
+                              ? _EmptyState(onClear: _clear)
+                              : TransactionHistoryList(
+                                  key: ValueKey(state.filter),
+                                  transactions: state.transactions,
+                                  categories: categories,
+                                  onTransactionTap: _openTransactionDetails,
+                                ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
             );
           },
         ),
@@ -161,111 +166,112 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
     );
   }
 
-  void _openCategorySelection() async {
-    final result = await showModalBottomSheet<dynamic>(
+  TransactionHistoryBloc get _bloc => context.read<TransactionHistoryBloc>();
+
+  void _clear() {
+    _searchController.clear();
+    _bloc.add(const TransactionHistoryFiltersCleared());
+  }
+
+  String? _categoryLabel(
+    TransactionFilter filter,
+    List<CategoryEntity> categories,
+  ) {
+    if (filter.uncategorizedOnly) return context.l10n.dashboardUncategorized;
+    final category = categories.firstWhereOrNull(
+      (c) => c.id == filter.categoryId,
+    );
+    return category == null ? null : context.l10n.categoryDisplayName(category);
+  }
+
+  Future<void> _pickCategory(
+    TransactionFilter filter,
+    List<CategoryEntity> categories,
+  ) async {
+    final l10n = context.l10n;
+    final key = await showModalBottomSheet<String>(
       context: context,
-      isScrollControlled: true,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => CategorySelectionBottomSheet(
-        selectedCategoryId: _selectedCategoryId,
-        showAllOption: true,
+      builder: (_) => FilterOptionSheet(
+        title: l10n.categoriesTitle,
+        selectedKey: filter.uncategorizedOnly
+            ? _uncategorizedKey
+            : (filter.categoryId ?? _allKey),
+        options: [
+          FilterOption(key: _allKey, label: l10n.transactionsAllCategories),
+          FilterOption(
+            key: _uncategorizedKey,
+            label: l10n.dashboardUncategorized,
+          ),
+          for (final c in categories)
+            FilterOption(key: c.id, label: l10n.categoryDisplayName(c)),
+        ],
       ),
     );
-    if (mounted) {
-      if (result == null) {
-        setState(() => _selectedCategoryId = null);
-        _loadTransactions();
-      } else if (result is CategoryEntity) {
-        setState(() => _selectedCategoryId = result.id);
-        _loadTransactions();
-      }
-    }
-  }
-
-  void _openFrequencySelection() async {
-    final result = await showModalBottomSheet<TransactionFrequency?>(
-      context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) =>
-          FrequencySelectionBottomSheet(selectedFrequency: _selectedFrequency),
-    );
-    if (mounted) {
-      setState(() => _selectedFrequency = result);
-      _loadTransactions();
-    }
-  }
-
-  void _openDateSelection(List<CategoryEntity> categories) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => DateSelectionBottomSheet(
-        initialStartDate: _startDate,
-        initialEndDate: _endDate,
-      ),
-    );
-
-    if (mounted && result != null) {
-      setState(() {
-        _startDate = result['startDate'];
-        _endDate = result['endDate'];
-      });
-      _loadTransactions();
-    }
-  }
-
-  void _loadTransactions() {
-    context.read<TransactionLoadBloc>().add(
-      LoadTransactions(
-        type: _selectedType,
-        frequency: _selectedFrequency,
-        categoryId: _selectedCategoryId,
-        startDate: _startDate,
-        endDate: _endDate,
+    if (key == null || !mounted) return;
+    _bloc.add(
+      TransactionHistoryCategoryChanged(
+        categoryId: key == _allKey || key == _uncategorizedKey ? null : key,
+        uncategorizedOnly: key == _uncategorizedKey,
       ),
     );
   }
 
-  void _openAdvancedFilters(List<CategoryEntity> categories) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+  Future<void> _pickAccount(
+    TransactionFilter filter,
+    List<AccountEntity> accounts,
+  ) async {
+    final l10n = context.l10n;
+    final key = await showModalBottomSheet<String>(
       context: context,
-      isScrollControlled: true,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => TransactionFilterBottomSheet(
-        categories: categories,
-        initialType: _selectedType,
-        initialCategoryId: _selectedCategoryId,
-        initialFrequency: _selectedFrequency,
-        initialStartDate: _startDate,
-        initialEndDate: _endDate,
+      builder: (_) => FilterOptionSheet(
+        title: l10n.accountsTitle,
+        selectedKey: filter.accountId ?? _allKey,
+        options: [
+          FilterOption(key: _allKey, label: l10n.transactionsAllAccounts),
+          for (final a in accounts) FilterOption(key: a.id, label: a.name),
+        ],
       ),
     );
-
-    if (mounted && result != null) {
-      setState(() {
-        _selectedType = result['type'];
-        _selectedCategoryId = result['categoryId'];
-        _selectedFrequency = result['frequency'];
-        _startDate = result['startDate'];
-        _endDate = result['endDate'];
-      });
-      _loadTransactions();
-    }
+    if (key == null || !mounted) return;
+    _bloc.add(TransactionHistoryAccountChanged(key == _allKey ? null : key));
   }
 
   void _openTransactionDetails(TransactionEntity transaction) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
       builder: (context) =>
           TransactionDetailsBottomSheet(transaction: transaction),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  final VoidCallback onClear;
+
+  const _EmptyState({required this.onClear});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final typography = context.typography;
+
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(l10n.transactionsEmpty, style: typography.body.medium),
+          TextButton(
+            onPressed: onClear,
+            child: Text(l10n.transactionsClearFilters),
+          ),
+        ],
+      ),
     );
   }
 }
